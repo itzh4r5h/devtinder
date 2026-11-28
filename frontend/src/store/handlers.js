@@ -1,5 +1,6 @@
 import { createAsyncThunk } from "@reduxjs/toolkit"
 import { setErrorMessage, setSuccessMessage } from "./slices/reqStatusSlice"
+import { isPremiumError } from "@/api/httpReq"
 
 export const buildCases = (builder, asyncThunk, handlers) => {
   builder.addCase(asyncThunk.pending, handlers.pending)
@@ -19,7 +20,8 @@ export const asyncThunkHandler = (actionType, handler) => {
       }
     } catch (error) {
       const errorMessage = error.response?.data?.message || "Something Went Wrong!";
-      if (params !== 'auth_check') {
+      // 402 premium errors are toasted once by the premium redirect handler
+      if (params !== 'auth_check' && !isPremiumError(error)) {
         dispatch(setErrorMessage(errorMessage))
       }
       return rejectWithValue(errorMessage)

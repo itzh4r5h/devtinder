@@ -5,6 +5,7 @@ import { ToastContainer } from 'react-toastify'
 import { useShowMessage } from "./hooks/useShowMessage";
 import { useSelector } from "react-redux";
 import { SocketProvider } from "./context/SocketProvider";
+import { usePremiumRedirect } from "./hooks/usePremiumRedirect";
 
 function App() {
   const { isLoggedIn } = useSelector((state) => state.auth)
@@ -15,6 +16,7 @@ function App() {
   // the connections list + chat fill the screen and scroll inside their own panes
   const isChatLayout = isConnectionPage && !isConnectionProfilePage;
   useShowMessage()
+  usePremiumRedirect()
 
   return (
     <SocketProvider>

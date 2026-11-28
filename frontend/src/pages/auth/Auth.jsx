@@ -14,6 +14,7 @@ import { Form } from "./Form";
 import { motion } from "motion/react";
 import { useEffect } from "react";
 import { useSelector } from "react-redux";
+import { getPremiumPath, isPremium } from "@/lib/premium";
 
 export const Auth = () => {
   const { isLoggedIn } = useSelector(state => state.auth)
@@ -41,7 +42,10 @@ export const Auth = () => {
           navigate("/profile", { replace: true })
           break;
         case "/signin":
-          if (user.profileCompletionCount < 100) {
+          // same order as the route guard: premium first, then the profile
+          if (!isPremium(user)) {
+            navigate(getPremiumPath(user), { replace: true })
+          } else if (user.profileCompletionCount < 100) {
             navigate("/profile", { replace: true })
           } else {
             navigate("/feed", { replace: true })
@@ -49,7 +53,7 @@ export const Auth = () => {
           break;
       }
     }
-  }, [isLoggedIn, activeRoute, navigate, user?.profileCompletionCount])
+  }, [isLoggedIn, activeRoute, navigate, user])
 
   return (
     <section className="flex flex-wrap h-full">
