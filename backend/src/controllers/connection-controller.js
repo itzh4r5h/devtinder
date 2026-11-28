@@ -18,7 +18,12 @@ export const sendRequest = async (req, res) => {
     throw new CustomError("invalid req - same user");
   }
 
-  const isToUserValid = await User.findById(id);
+  // only premium users with a completed profile can receive requests (same users the feed shows)
+  const isToUserValid = await User.exists({
+    _id: id,
+    isProfileCompleted: true,
+    premiumExpiresAt: { $gt: new Date() },
+  });
 
   if (!isToUserValid) {
     throw new CustomError("invalid req", 400);
@@ -192,6 +197,8 @@ export const connectionFeed = async (req, res) => {
   const filter = {
     _id: { $nin: [loggedInUserId, ...connectedUsersIds] },
     isProfileCompleted: true,
+    // unpaid and expired users are hidden from the feed
+    premiumExpiresAt: { $gt: new Date() },
   };
 
   const totalUsers = await User.countDocuments(filter);

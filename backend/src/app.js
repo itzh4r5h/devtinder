@@ -11,6 +11,9 @@ import cors from 'cors'
 import { chatRouter } from "./routes/chat-routes.js";
 import { initSocket } from "./socket/index.js";
 import { assertChatKey } from "./utils/chat-encryption.js";
+import { paymentRouter, paymentWebhookHandler } from "./routes/payment-routes.js";
+import { assertPaymentConfig } from "./services/payment-service.js";
+import { startAccountCleanup } from "./jobs/account-cleanup.js";
 
 const app = express();
 
@@ -21,6 +24,9 @@ app.use(cors({
   // lets the frontend read the cooldown on 429 responses from the verification routes
   exposedHeaders: ['Retry-After'],
 }))
+// razorpay webhook needs the raw body for its signature, so it goes before express.json
+app.post("/api/v1/payment/webhook", ...paymentWebhookHandler)
+
 app.use(express.json())
 app.use(cookieParser())
 
@@ -32,6 +38,7 @@ app.use("/api/v1/auth", authRouter)
 app.use("/api/v1/users", userRouter)
 app.use("/api/v1/connection", connectionRouter)
 app.use("/api/v1/chat", chatRouter)
+app.use("/api/v1/payment", paymentRouter)
 
 
 // using error middleware to handle error efficiently
@@ -43,7 +50,12 @@ const startServer = async () => {
   try {
     // refuse to start without a valid chat encryption key
     assertChatKey();
+    // refuse to start without the razorpay keys and webhook secret
+    assertPaymentConfig();
     await connectDB();
+
+    // reminder emails + deleting unpaid / long expired accounts
+    startAccountCleanup();
 
     // socket.io shares the same http server as express
     const server = http.createServer(app);

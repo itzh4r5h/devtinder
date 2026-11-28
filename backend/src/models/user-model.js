@@ -138,6 +138,38 @@ const userSchema = new Schema(
       type: Boolean,
       default: false,
     },
+    // ---------- premium ----------
+    premiumPlan: {
+      type: String,
+      enum: {
+        values: ["monthly", "yearly"],
+        message: "plan must be monthly or yearly",
+      },
+      default: null,
+    },
+    // premium while this is in the future; null means never paid
+    premiumExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    // start of the latest purchased period (an early renew starts at the old expiry)
+    premiumPeriodStart: {
+      type: Date,
+      default: null,
+    },
+    // the cleanup job deletes the account once this passes:
+    // 7 days after verification if never paid, 6 months after expiry if paid
+    scheduledDeletionAt: {
+      type: Date,
+      default: null,
+    },
+    // last deletion warning email, so only one goes out per day
+    lastDeletionReminderAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+
     // when the user's last socket disconnected, only shared with their connections
     lastSeenAt: {
       type: Date,
