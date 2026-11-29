@@ -1,9 +1,8 @@
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { BadgeCheck, Briefcase, Heart, X } from "lucide-react";
 
-import { TAG_COLORS, TAG_LABELS } from "@/constants/tag";
+import { TagBadges } from "@/components/TagBadges";
 import { motion } from "motion/react";
 import { memo } from "react";
 
@@ -44,18 +43,7 @@ export const UserCard = memo(function UserCard({
           </div>
         </motion.div>
 
-        <div className="flex flex-wrap gap-2 h-18">
-          {user.tags.slice(0, 6).map((tag) => {
-            return (
-              <Badge
-                key={tag.toLowerCase()}
-                className={`text-foreground ${TAG_COLORS[tag.toLowerCase()] ?? "bg-neutral-500 text-foreground"} leading-4 sm:text-sm h-7 px-3`}
-              >
-                {TAG_LABELS[tag.toLowerCase()] ?? tag}
-              </Badge>
-            );
-          })}
-        </div>
+        <TagBadges tags={user.tags} />
       </CardContent>
 
       <CardFooter className="grid grid-cols-2 p-0 pb-4 gap-4 bg-transparent border-0">
