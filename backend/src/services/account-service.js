@@ -2,7 +2,7 @@ import { Connection } from "../models/connection-model.js";
 import { Conversation } from "../models/conversation-model.js";
 import { Message } from "../models/message-model.js";
 import { User } from "../models/user-model.js";
-import { imagekitInstance } from "../utils/uploadImage.js";
+import { deleteFromImageKit } from "../utils/uploadImage.js";
 
 // deletes a user and everything that belongs to them; payment records are kept for accounting
 // the user document goes last, so a failure halfway can be retried on the next run
@@ -36,12 +36,10 @@ export const deleteUserCascade = async (user) => {
 
   // a stale image shouldn't block the account deletion
   const fileId = user.profilePic?.fileId;
-  if (fileId && fileId !== "none") {
-    try {
-      await imagekitInstance.deleteFile(fileId);
-    } catch (error) {
-      console.error(`could not delete profile pic ${fileId}:`, error.message);
-    }
+  try {
+    await deleteFromImageKit(fileId);
+  } catch (error) {
+    console.error(`could not delete profile pic ${fileId}:`, error.message);
   }
 
   await User.deleteOne({ _id: userId });

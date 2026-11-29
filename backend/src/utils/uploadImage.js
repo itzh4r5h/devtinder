@@ -25,8 +25,12 @@ export const upload = multer({
   },
 });
 
+// uploads are split per environment: devtinder/local in dev, devtinder/prod in production
+// defaults to local so a missing env var never writes into the prod folder
+export const getUploadsFolder = () => `devtinder/${process.env.UPLOADS_FOLDER || "local"}`;
+
 // function to upload image on imagekit.io
-export const uploadToImageKit = async (fileBuffer, fileName, folder) => {
+export const uploadToImageKit = async (fileBuffer, fileName, folder = getUploadsFolder()) => {
   try {
     const result = await imagekitInstance.upload({
       file: fileBuffer.toString("base64"), // convert buffer to base64
@@ -39,7 +43,13 @@ export const uploadToImageKit = async (fileBuffer, fileName, folder) => {
       fileId: result.fileId,
     };
   } catch (error) {
-    return new CustomError("Error while uploading...", 500);
+    throw new CustomError("Error while uploading...", 500);
   }
+};
+
+// deletes by fileId, which is unique across the whole account, so it works for any folder
+export const deleteFromImageKit = async (fileId) => {
+  if (!fileId || fileId === "none") return;
+  await imagekitInstance.deleteFile(fileId);
 };
 
