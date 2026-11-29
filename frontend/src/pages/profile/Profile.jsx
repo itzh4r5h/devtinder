@@ -11,6 +11,7 @@ import { ProfilPic } from "./ProfilPic";
 import { Await, useLoaderData, useLocation } from "react-router";
 import { Suspense } from "react";
 import { ProfileSkeleton } from "@/skeletons/ProfileSkeleton";
+import { LoadError } from "@/components/LoadError";
 
 export const Profile = () => {
   const location = useLocation()
@@ -22,30 +23,31 @@ export const Profile = () => {
 
   return (
     <Suspense fallback={<ProfileSkeleton />}>
-      <Await resolve={userPromise}>
+      <Await resolve={userPromise} errorElement={<LoadError what="your profile" />}>
         {() => {
-          return <section className="flex-1 flex flex-col items-center justify-center gap-5 py-5">
+          return <section className="flex-1 flex flex-col items-center justify-center gap-5 py-5 w-full">
 
             {!isConnectionProfileRoute && <ProfileCompletionProgress completionRate={user?.profileCompletionCount} />}
 
-            <div className="flex flex-wrap md:grid md:grid-cols-[4fr_8fr] items-center justify-center gap-5 w-full h-full flex-1">
-              <Card className="card border border-white/10 rounded-3xl p-4 w-full h-full">
+            <div className="grid grid-cols-1 md:grid-cols-[4fr_8fr] gap-5 w-full flex-1">
+              <Card className="card border border-white/10 rounded-3xl p-4 py-6 w-full min-w-0">
                 <CardContent className="flex flex-col gap-5 p-0 justify-center items-center h-full">
-                  <h1 className="capitalize text-foreground text-3xl tracking-wide line-clamp-1 text-ellipsis">
+                  <h1 className="capitalize text-foreground text-2xl sm:text-3xl tracking-wide line-clamp-1 text-ellipsis max-w-full">
                     {user?.name}
                   </h1>
                   <ProfilPic uploading={uploading} uploaded={uploaded} user={user} isConnectionProfileRoute={isConnectionProfileRoute} />
 
                 </CardContent>
               </Card>
-              <Card className="card border border-white/10 rounded-3xl p-4 w-full h-full relative">
-                {!isConnectionProfileRoute && <div className="absolute right-5">
+              <Card className="card border border-white/10 rounded-3xl p-4 sm:p-6 w-full min-w-0 relative">
+                {!isConnectionProfileRoute && <div className="absolute right-4 top-4 z-10">
                   <EditProfile />
                 </div>
                 }
-                <CardContent className="flex justify-center flex-col h-full gap-6">
-                  <div className="flex flex-col gap-4 justify-center md:px-5 pt-4 md:pt-0">
-                    <div className="flex gap-5 md:gap-10 items-center flex-wrap">
+                <CardContent className="flex justify-center flex-col h-full gap-6 p-0">
+                  <div className="flex flex-col gap-5 justify-center md:px-5">
+                    {/* pr leaves room for the edit button in the corner */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-4 pr-12">
                       <Info title="role" desc={user?.role || "---"} />
                       <Info title="experience" desc={user?.experience || "---"} />
                       <Info title="connections" desc={user?.connections} />
@@ -55,7 +57,7 @@ export const Profile = () => {
                       <h4 className="text-muted-foreground capitalize text-base">
                         description
                       </h4>
-                      <p className="text-foreground text-xl lowercase tracking-wide text-center">
+                      <p className="text-foreground text-lg sm:text-xl lowercase tracking-wide break-words">
                         {user?.description || "------"}
                       </p>
                     </div>
@@ -76,17 +78,17 @@ export const Profile = () => {
                             </Badge>
                           );
                         }) :
-                          <p className="text-foreground text-xl capitalize tracking-wide text-center">
+                          <p className="text-foreground text-xl capitalize tracking-wide">
                             ----
                           </p>
                         }
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 md:flex md:gap-10 md:items-center">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-4">
                       <Info title="age" desc={user?.age || "---"} />
                       <Info title="gender" desc={user?.gender || "---"} />
-                      <span className="col-span-2">
+                      <span className="col-span-2 sm:col-span-1">
                         <Info title="joined on" desc={formatDate(user?.createdAt)} />
                       </span>
                     </div>
@@ -97,7 +99,7 @@ export const Profile = () => {
                         socials
                       </h4>
                       {user?.socials ?
-                        <div className="flex items-center gap-6 text-foreground">
+                        <div className="flex items-center gap-4 sm:gap-6 text-foreground">
                           <a href={`https://github.com/${user?.socials.github}`} target="_blank" rel="noopener noreferrer">
                             <Button
                               variant="outline"
@@ -138,9 +140,9 @@ export const Profile = () => {
 
 const Info = ({ title, desc }) => {
   return (
-    <div className="flex-1 space-y-1">
-      <h4 className="text-muted-foreground capitalize text-base">{title}</h4>
-      <p className="text-foreground text-2xl capitalize">
+    <div className="min-w-0 space-y-1">
+      <h4 className="text-muted-foreground capitalize text-sm sm:text-base">{title}</h4>
+      <p className="text-foreground text-lg sm:text-2xl capitalize break-words">
         {desc}
       </p>
     </div>

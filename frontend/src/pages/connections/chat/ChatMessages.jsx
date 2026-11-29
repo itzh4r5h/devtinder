@@ -11,6 +11,7 @@ import {
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
 import { Spinner } from "@/components/ui/spinner";
+import { ChatMessagesSkeleton } from "@/skeletons/ChatSkeleton";
 import { Button } from "@/components/ui/button";
 import { buildThreadRows, formatDayLabel, formatTime } from "@/lib/chat-utils";
 import { cn } from "@/lib/utils";
@@ -118,11 +119,7 @@ export const ChatMessages = ({ thread, myId, otherUserName, isTyping, onLoadOlde
   }, [status, hasMore, loadingOlder, rows, onLoadOlder])
 
   if (status === "idle" || status === "loading") {
-    return (
-      <div className="flex flex-1 items-center justify-center text-muted-foreground">
-        <Spinner className="size-6 text-secondary" />
-      </div>
-    )
+    return <ChatMessagesSkeleton />
   }
 
   if (status === "error") {

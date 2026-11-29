@@ -1,7 +1,9 @@
+import { Link } from "react-router";
 import { Check, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatRupees } from "@/lib/premium";
 import { cn } from "@/lib/utils";
 
@@ -20,8 +22,17 @@ const ctaLabel = (plan, mode) => {
   return `Get ${plan.name.toLowerCase()}`
 }
 
-export const PlanCard = ({ plan, featured, mode, loading, disabled, onSelect }) => {
-  const perMonth = plan.months > 1 ? Math.round(plan.amount / plan.months) : null
+const ctaClass = (featured) =>
+  cn(
+    "h-12 w-full cursor-pointer rounded-full text-lg font-bold text-foreground capitalize",
+    featured ? "button-bg" : "border border-white/20 bg-white/5 hover:bg-white/10"
+  )
+
+// `to` turns the button into a link (home page preview), otherwise onSelect starts checkout
+export const PlanCard = ({ plan, featured, mode, loading, disabled, onSelect, to, ctaLabel: label }) => {
+  // whole rupees, in paise like the other amounts
+  const perMonth = plan.months > 1 ? Math.round(plan.amount / plan.months / 100) * 100 : null
+  const hasDiscount = plan.originalAmount > plan.amount
 
   return (
     // featured plan gets the app's gradient as a 1.5px border
@@ -32,7 +43,7 @@ export const PlanCard = ({ plan, featured, mode, loading, disabled, onSelect }) 
         </Badge>
       )}
 
-      <div className="flex h-full flex-col gap-6 rounded-[calc(1.5rem-1.5px)] bg-neutral-900/95 p-6 text-foreground md:p-8">
+      <div className="flex h-full flex-col gap-6 rounded-[calc(1.5rem-1.5px)] bg-neutral-900/95 p-5 text-foreground sm:p-6 md:p-8">
         <div className="flex flex-col gap-1">
           <h2 className="text-2xl font-semibold capitalize tracking-wide">{plan.name}</h2>
           <p className="text-muted-foreground">
@@ -42,15 +53,15 @@ export const PlanCard = ({ plan, featured, mode, loading, disabled, onSelect }) 
 
         <div className="flex flex-col gap-2">
           <div className="flex items-end gap-2">
-            <span className="text-bg text-5xl leading-none">{formatRupees(plan.amount)}</span>
+            <span className="text-bg text-4xl leading-none sm:text-5xl">{formatRupees(plan.amount)}</span>
             <span className="pb-1 text-muted-foreground">/ {periodLabel(plan.months)}</span>
           </div>
 
-          <div className="flex min-h-6 items-center gap-2 text-sm">
-            {plan.originalAmount && (
+          <div className="flex min-h-6 flex-wrap items-center gap-2 text-sm">
+            {hasDiscount && (
               <span className="text-muted-foreground line-through">{formatRupees(plan.originalAmount)}</span>
             )}
-            {plan.discountPercent && (
+            {plan.discountPercent > 0 && (
               <Badge className="border-green-500/40 bg-green-500/15 text-green-400">{plan.discountPercent}% off</Badge>
             )}
             {perMonth && <span className="text-muted-foreground">≈ {formatRupees(perMonth)}/month</span>}
@@ -66,19 +77,42 @@ export const PlanCard = ({ plan, featured, mode, loading, disabled, onSelect }) 
           ))}
         </ul>
 
-        <Button
-          size="lg"
-          onClick={() => onSelect(plan.id)}
-          disabled={disabled}
-          className={cn(
-            "h-12 w-full cursor-pointer rounded-full text-lg font-bold text-foreground capitalize",
-            featured ? "button-bg" : "border border-white/20 bg-white/5 hover:bg-white/10"
-          )}
-        >
-          {loading && <Spinner className="size-5" />}
-          {ctaLabel(plan, mode)}
-        </Button>
+        {to ? (
+          <Link to={to} className={cn(buttonVariants({ size: "lg" }), ctaClass(featured))}>
+            {label ?? ctaLabel(plan, mode)}
+          </Link>
+        ) : (
+          <Button size="lg" onClick={() => onSelect(plan.id)} disabled={disabled} className={ctaClass(featured)}>
+            {loading && <Spinner className="size-5" />}
+            {label ?? ctaLabel(plan, mode)}
+          </Button>
+        )}
       </div>
     </div>
   )
 }
+
+// mirrors PlanCard while the plans load
+export const PlanCardSkeleton = ({ featured }) => (
+  <div className={cn("relative rounded-3xl p-[1.5px]", featured ? "bg-white/15" : "bg-white/10")}>
+    <div className="flex h-full flex-col gap-6 rounded-[calc(1.5rem-1.5px)] bg-neutral-900/95 p-5 sm:p-6 md:p-8">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-7 w-28" />
+        <Skeleton className="h-4 w-36" />
+      </div>
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-10 w-40 sm:h-12" />
+        <Skeleton className="h-5 w-44" />
+      </div>
+      <div className="flex flex-1 flex-col gap-3">
+        {FEATURES.map((feature) => (
+          <div key={feature} className="flex items-center gap-2">
+            <Skeleton className="size-5 shrink-0 rounded-full" />
+            <Skeleton className="h-4 w-4/5" />
+          </div>
+        ))}
+      </div>
+      <Skeleton className="h-12 w-full rounded-full" />
+    </div>
+  </div>
+)

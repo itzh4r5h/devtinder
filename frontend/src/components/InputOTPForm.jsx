@@ -20,7 +20,7 @@ import { REGEXP_ONLY_DIGITS } from "input-otp"
 
 export function InputOTPForm() {
   return (
-    <div className="text-foreground flex flex-col gap-5">
+    <div className="text-foreground flex flex-1 flex-col gap-5">
      
         <p className="text-foreground text-base">
           Enter the verification code we sent to your email address:{" "}
@@ -60,7 +60,7 @@ export function InputOTPForm() {
           <Button
             variant="outline"
             size="lg"
-            className="button-bg font-bold text-lg cursor-pointer capitalize rounded-full py-4 w-full text-foreground mt-3"
+            className="button-bg font-bold text-lg cursor-pointer capitalize rounded-full py-4 w-full text-foreground mt-auto"
           >
             <Save className="size-5" /> Update
           </Button>

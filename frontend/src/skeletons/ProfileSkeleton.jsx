@@ -1,91 +1,76 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
+const InfoSkeleton = ({ className = "w-24" }) => (
+  <div className="space-y-2">
+    <Skeleton className="h-4 w-16" />
+    <Skeleton className={`h-6 sm:h-7 max-w-full ${className}`} />
+  </div>
+)
+
+// mirrors Profile.jsx: completion bar, picture card, details card
 export const ProfileSkeleton = () => {
   return (
-    <section className="w-full space-y-5 py-5">
-      {/* Profile completion */}
-      <div className="space-y-3">
+    <section className="flex-1 flex flex-col items-center justify-center gap-5 py-5 w-full">
+      <div className="w-full space-y-2">
         <Skeleton className="h-6 w-40 mx-auto" />
-
         <div className="flex items-center gap-4">
           <Skeleton className="h-1.5 flex-1 rounded-full" />
-          <Skeleton className="h-5 w-14" />
+          <Skeleton className="h-6 w-12" />
         </div>
       </div>
 
-      {/* Profile cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-5">
-        {/* Left card */}
-        <Card className="relative min-w-0">
-          <CardContent className="min-h-[400px] sm:min-h-[500px] flex flex-col items-center justify-center gap-7 p-6">
-            <Skeleton className="h-9 w-36" />
-
+      <div className="grid grid-cols-1 md:grid-cols-[4fr_8fr] gap-5 w-full flex-1">
+        <Card className="card border border-white/10 rounded-3xl p-4 py-6 w-full min-w-0">
+          <CardContent className="flex flex-col gap-5 p-0 justify-center items-center h-full">
+            <Skeleton className="h-8 w-36" />
             <div className="relative">
-              <Skeleton className="size-48 sm:size-64 lg:size-56 xl:size-64 rounded-full" />
-              <Skeleton className="absolute -bottom-2 -right-2 size-12 rounded-full" />
+              <Skeleton className="size-60 sm:size-72 md:size-48 lg:size-64 xl:size-80 rounded-full" />
+              <Skeleton className="absolute right-1 bottom-1 lg:right-3 lg:bottom-2 size-10 rounded-full" />
             </div>
           </CardContent>
         </Card>
 
-        {/* Right card */}
-        <Card className="relative min-w-0">
-          <CardContent className="relative space-y-6 p-6 sm:p-8">
-            {/* Edit button */}
-            <Skeleton className="absolute right-6 top-6 size-12 rounded-full" />
-
-            {/* Role, experience, connections */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pr-14">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="space-y-2">
-                  <Skeleton className="h-5 w-24" />
-                  <Skeleton className="h-7 w-36 max-w-full" />
-                </div>
-              ))}
-            </div>
-
-            {/* Description */}
-            <div className="space-y-3">
-              <Skeleton className="h-5 w-28" />
-              <div className="space-y-2 pl-0 sm:pl-8">
-                <Skeleton className="h-5 w-full" />
-                <Skeleton className="h-5 w-3/4" />
+        <Card className="card border border-white/10 rounded-3xl p-4 sm:p-6 w-full min-w-0 relative">
+          <Skeleton className="absolute right-4 top-4 size-10 rounded-full" />
+          <CardContent className="flex justify-center flex-col h-full gap-6 p-0">
+            <div className="flex flex-col gap-5 justify-center md:px-5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-4 pr-12">
+                <InfoSkeleton className="w-28" />
+                <InfoSkeleton />
+                <InfoSkeleton className="w-10" />
               </div>
-            </div>
 
-            {/* Tags */}
-            <div className="space-y-3">
-              <Skeleton className="h-5 w-14" />
-              <div className="flex flex-wrap gap-2">
-                {Array.from({ length: 14 }).map((_, i) => (
-                  <Skeleton
-                    key={i}
-                    className="h-9 w-16 sm:w-20 rounded-full"
-                  />
-                ))}
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-6 w-full" />
+                <Skeleton className="h-6 w-3/4" />
               </div>
-            </div>
 
-            {/* Age, gender, joined date */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-5">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="space-y-2">
-                  <Skeleton className="h-5 w-20" />
-                  <Skeleton className="h-7 w-28 max-w-full" />
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-12" />
+                <div className="flex flex-wrap gap-2">
+                  {["w-16", "w-20", "w-14", "w-24", "w-16", "w-20"].map((w, i) => (
+                    <Skeleton key={i} className={`h-7 rounded-full ${w}`} />
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
 
-            {/* Socials */}
-            <div className="space-y-3">
-              <Skeleton className="h-5 w-16" />
-              <div className="flex gap-4">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <Skeleton
-                    key={i}
-                    className="size-12 rounded-full"
-                  />
-                ))}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-4">
+                <InfoSkeleton className="w-12" />
+                <InfoSkeleton className="w-20" />
+                <span className="col-span-2 sm:col-span-1">
+                  <InfoSkeleton className="w-36" />
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-16" />
+                <div className="flex gap-4 sm:gap-6">
+                  {[0, 1, 2].map((i) => (
+                    <Skeleton key={i} className="size-10 rounded-full" />
+                  ))}
+                </div>
               </div>
             </div>
           </CardContent>
@@ -94,4 +79,3 @@ export const ProfileSkeleton = () => {
     </section>
   );
 };
-

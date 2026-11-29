@@ -6,15 +6,15 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export const UpdatePassword = () => {
   return (
-    <Card className="card border border-white/10 text-foreground rounded-3xl p-5 flex-1">
+    <Card className="card border border-white/10 text-foreground rounded-3xl p-4 sm:p-5 flex-1">
       <CardHeader>
         <h1 className="text-2xl text-center tracking-wider font-semibold capitalize">
           Change Password
         </h1>
       </CardHeader>
-      <CardContent className="p-0">
-        <form>
-          <FieldGroup>
+      <CardContent className="p-0 flex flex-1 flex-col">
+        <form className="flex flex-1 flex-col">
+          <FieldGroup className="flex-1">
             <Field>
               <FieldLabel
                 htmlFor="current_password"
@@ -46,7 +46,7 @@ export const UpdatePassword = () => {
             <Button
               variant="outline"
               size="lg"
-              className="button-bg font-bold text-lg cursor-pointer capitalize rounded-full py-4 w-full text-foreground"
+              className="button-bg font-bold text-lg cursor-pointer capitalize rounded-full py-4 w-full text-foreground mt-auto"
             >
               <Save className="size-5" /> Update
             </Button>

@@ -5,6 +5,7 @@ import { Suspense, useMemo } from "react";
 import { ConnectionsSkeleton } from "@/skeletons/ConnectionsSkeleton";
 import { Chat } from "./chat/Chat";
 import { ChatPlaceholder } from "./chat/ChatPlaceholder";
+import { LoadError } from "@/components/LoadError";
 
 const lastMessageTime = (conversation) =>
   conversation?.lastMessage ? new Date(conversation.lastMessage.createdAt).getTime() : 0
@@ -28,8 +29,8 @@ export const Connections = () => {
   )
 
   return (
-    <Suspense fallback={<ConnectionsSkeleton />}>
-      <Await resolve={connectionPromise}>
+    <Suspense fallback={<ConnectionsSkeleton chatOpen={Boolean(connectionId)} />}>
+      <Await resolve={connectionPromise} errorElement={<LoadError what="your connections" />}>
         {() => {
           return connectionsData.length > 0 ?
             <section className="flex-1 min-h-0 w-full grid grid-cols-1 md:grid-cols-[4fr_8fr] md:gap-3 py-3">
@@ -50,7 +51,7 @@ export const Connections = () => {
             </section>
             :
             <section className="flex-1 w-full flex justify-center items-center">
-              <h2 className="text-muted-foreground text-3xl leading-10">
+              <h2 className="text-muted-foreground text-2xl sm:text-3xl leading-9 sm:leading-10 text-center">
                 You haven't made any connections right now!
               </h2>
 
