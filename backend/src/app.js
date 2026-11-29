@@ -17,6 +17,12 @@ import { startAccountCleanup } from "./jobs/account-cleanup.js";
 
 const app = express();
 
+// behind a reverse proxy (nginx, render, ...) set TRUST_PROXY to the number of proxies,
+// otherwise every request looks like it comes from the proxy and shares one rate limit
+if (process.env.TRUST_PROXY) {
+  app.set("trust proxy", Number(process.env.TRUST_PROXY));
+}
+
 // using essential middelwares
 app.use(cors({
   origin: process.env.FRONTEND_URL,

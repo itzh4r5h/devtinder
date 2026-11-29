@@ -198,6 +198,12 @@ const onConnection = (socket) => {
   });
 };
 
+// drops every live socket of a user, e.g. after a password change or account deletion
+// (the handshake re-checks the token, so a logged out client can't connect again)
+export const disconnectUser = (userId) => {
+  io?.in(userRoom(userId.toString())).disconnectSockets(true);
+};
+
 export const initSocket = (httpServer) => {
   io = new Server(httpServer, {
     cors: {

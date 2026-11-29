@@ -7,12 +7,26 @@ const { Schema } = mongoose;
 
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
 
-const hideResetOtpFields = (doc, ret) => {
-  delete ret.resetPasswordOtpHash;
-  delete ret.resetPasswordOtpExpiration;
-  delete ret.resetPasswordOtpAttempts;
-  delete ret.lastResetOtpSent;
-  delete ret.passwordChangedAt;
+// otp and session fields that must never reach a response, even if they were selected
+const SENSITIVE_FIELDS = [
+  "resetPasswordOtpHash",
+  "resetPasswordOtpExpiration",
+  "resetPasswordOtpAttempts",
+  "lastResetOtpSent",
+  "passwordChangedAt",
+  "pendingEmail",
+  "emailChangeOtpHash",
+  "emailChangeOtpExpiration",
+  "emailChangeOtpAttempts",
+  "lastEmailChangeOtpSent",
+  "signinFailedAttempts",
+  "signinLockedUntil",
+  "passwordCheckFailedAttempts",
+  "passwordCheckLockedUntil",
+];
+
+const hideSensitiveFields = (doc, ret) => {
+  for (const field of SENSITIVE_FIELDS) delete ret[field];
   return ret;
 };
 
@@ -224,8 +238,64 @@ const userSchema = new Schema(
       type: Date,
       select: false,
     },
-    // when the password was last reset, tokens issued before this are rejected
+    // when the password was last reset or changed, tokens issued before this are rejected
     passwordChangedAt: {
+      type: Date,
+      select: false,
+    },
+
+    // ---------- wrong password lockouts ----------
+    // wrong passwords at signin since the last success; 5 locks signin for 24 hours
+    signinFailedAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    signinLockedUntil: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+    // same for the password re-check in account settings (change password/email, delete account), locks for 30 minutes
+    passwordCheckFailedAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    passwordCheckLockedUntil: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+
+    // ---------- change email ----------
+    // the new address waiting for otp verification; email itself only changes after the otp is verified
+    pendingEmail: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      maxLength: [254, "email is too long"],
+      validate: [validator.isEmail, "invalid email"],
+      select: false,
+    },
+    // sha256 hash of the otp sent to pendingEmail (raw otp is never stored)
+    emailChangeOtpHash: {
+      type: String,
+      select: false,
+    },
+    emailChangeOtpExpiration: {
+      type: Date,
+      select: false,
+    },
+    // wrong otp attempts for the current otp, stops brute forcing it
+    emailChangeOtpAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    // when the last email change otp was sent, used for rate limiting
+    // kept after a cancel or a change, otherwise request + cancel could be looped to spam any inbox
+    lastEmailChangeOtpSent: {
       type: Date,
       select: false,
     },
@@ -233,9 +303,9 @@ const userSchema = new Schema(
   ,
   {
     timestamps: true,
-    // never send the reset otp fields in any response, even if they were selected
-    toJSON: { transform: hideResetOtpFields },
-    toObject: { transform: hideResetOtpFields },
+    // never send the otp fields in any response, even if they were selected
+    toJSON: { transform: hideSensitiveFields },
+    toObject: { transform: hideSensitiveFields },
   },
 );
 
