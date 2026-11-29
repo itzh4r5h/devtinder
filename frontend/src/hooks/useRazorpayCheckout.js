@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { toast } from "react-toastify";
 import { httpReq } from "@/api/httpReq";
-import { createOrder, getErrorMessage, getOrderStatus, verifyPayment } from "@/api/payment";
+import { cancelOrder, createOrder, getErrorMessage, getOrderStatus, verifyPayment } from "@/api/payment";
 import { setUser } from "@/store/slices/userSlice";
 
 const CHECKOUT_SCRIPT = "https://checkout.razorpay.com/v1/checkout.js"
@@ -165,11 +165,19 @@ export const useRazorpayCheckout = () => {
           }
         },
         modal: {
-          // closed without the success handler: usually cancelled, but the user may have
-          // paid in a upi app, so check the order quietly in the background
+          // closed without the success handler: delete the abandoned order. if razorpay
+          // already has a payment attempt (slow upi, bank redirect) the backend keeps it,
+          // so show "confirming" and poll for the webhook
           ondismiss: () => {
             update({ phase: "idle", plan: null })
-            pollOrder(order.orderId, plan, { quiet: true })
+            cancelOrder(order.orderId)
+              .then(({ deleted }) => {
+                if (deleted) return
+                update({ phase: "polling", plan })
+                pollOrder(order.orderId, plan)
+              })
+              // 404 = already settled or gone, network error = unknown: check quietly
+              .catch(() => pollOrder(order.orderId, plan, { quiet: true }))
           },
         },
       })

@@ -13,6 +13,9 @@ export const verifyPayment = async ({ razorpay_order_id, razorpay_payment_id, ra
 // { order: { status: created | paid | failed, failureReason, ... }, premiumPlan, premiumExpiresAt }
 export const getOrderStatus = async (orderId) => (await httpReq.get(`/payment/order/${orderId}`)).data
 
+// checkout closed without paying. { deleted: false } = razorpay has a payment attempt, keep polling
+export const cancelOrder = async (orderId) => (await httpReq.delete(`/payment/order/${orderId}`)).data
+
 export const getPaymentHistory = async () => (await httpReq.get("/payment/history")).data.payments
 
 export const getErrorMessage = (error, fallback = "something went wrong") =>
