@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Suspense } from "react";
+import { Await, Link, useLoaderData } from "react-router";
 import { useSelector } from "react-redux";
 import { CreditCard, Crown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
-import { getErrorMessage, getPaymentHistory } from "@/api/payment";
+import { LoadError } from "@/components/LoadError";
 import { formatPremiumDate, formatRupees, getPremiumPath, isPremium } from "@/lib/premium";
 import { cn } from "@/lib/utils";
 
@@ -37,28 +36,33 @@ const PaymentRow = ({ payment }) => (
   </li>
 )
 
+// mirrors PaymentRow
+const PaymentHistorySkeleton = () => (
+  <ul className="flex flex-col gap-2">
+    {[0, 1].map((i) => (
+      <li key={i} className="flex flex-col gap-2 rounded-xl border border-white/10 bg-white/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-5 w-32" />
+          <Skeleton className="h-4 w-48" />
+        </div>
+        <div className="flex items-center gap-3 sm:flex-col sm:items-end sm:gap-1.5">
+          <Skeleton className="h-5 w-12 rounded-full" />
+          <Skeleton className="h-3 w-20" />
+        </div>
+      </li>
+    ))}
+  </ul>
+)
+
 // current plan + payment history, in account settings
 export const Billing = () => {
   const { user } = useSelector((state) => state.user)
-  const [payments, setPayments] = useState(null)
-  const [error, setError] = useState(null)
+  // settingsLoader starts the request
+  const { paymentsPromise } = useLoaderData()
   const active = isPremium(user)
 
-  const loadHistory = useCallback(() => {
-    getPaymentHistory()
-      .then((list) => {
-        setPayments(list)
-        setError(null)
-      })
-      .catch((err) => setError(getErrorMessage(err, "couldn't load your payments")))
-  }, [])
-
-  useEffect(() => {
-    loadHistory()
-  }, [loadHistory])
-
   return (
-    <Card className="card border border-white/10 text-foreground rounded-3xl p-5 md:col-span-2 lg:col-span-3">
+    <Card className="card border border-white/10 text-foreground rounded-3xl p-4 sm:p-5 md:col-span-2 lg:col-span-3">
       <CardHeader>
         <h1 className="flex items-center justify-center gap-2 text-2xl text-center tracking-wider font-semibold capitalize">
           <CreditCard className="size-6" /> Billing
@@ -66,7 +70,7 @@ export const Billing = () => {
       </CardHeader>
 
       <CardContent className="p-0 flex flex-col gap-4">
-        <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 sm:p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Crown className={cn("size-7 shrink-0", active ? "active-icon" : "text-muted-foreground")} />
             <div className="flex flex-col">
@@ -92,27 +96,21 @@ export const Billing = () => {
         <Separator className="bg-white/10" />
 
         <h2 className="text-lg tracking-wide">Payment history</h2>
-        {error ? (
-          <div className="flex items-center gap-3 text-muted-foreground">
-            <p>{error}</p>
-            <Button variant="outline" size="sm" onClick={loadHistory} className="cursor-pointer border-white/10">
-              try again
-            </Button>
-          </div>
-        ) : !payments ? (
-          <div className="flex flex-col gap-2">
-            <Skeleton className="h-16 rounded-xl" />
-            <Skeleton className="h-16 rounded-xl" />
-          </div>
-        ) : payments.length === 0 ? (
-          <p className="text-muted-foreground">No payments yet.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {payments.map((payment) => (
-              <PaymentRow key={payment._id ?? payment.razorpayOrderId} payment={payment} />
-            ))}
-          </ul>
-        )}
+        <Suspense fallback={<PaymentHistorySkeleton />}>
+          <Await resolve={paymentsPromise} errorElement={<LoadError what="your payments" className="py-4" />}>
+            {(payments) =>
+              payments.length === 0 ? (
+                <p className="text-muted-foreground">No payments yet.</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {payments.map((payment) => (
+                    <PaymentRow key={payment._id ?? payment.razorpayOrderId} payment={payment} />
+                  ))}
+                </ul>
+              )
+            }
+          </Await>
+        </Suspense>
       </CardContent>
     </Card>
   )

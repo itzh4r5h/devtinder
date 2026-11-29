@@ -49,11 +49,11 @@ export const ProfilPic = ({ user, uploaded, uploading, isConnectionProfileRoute 
     setPreviewUrl(null)
   }
   return (
-    <Avatar className="size-80 relative">
+    <Avatar className="relative size-60 sm:size-72 md:size-48 lg:size-64 xl:size-80">
       <AvatarImage src={previewUrl || user?.profilePic.url} alt="LR" />
-      <AvatarFallback className="text-9xl font-bold">{user?.name[0].toUpperCase()}</AvatarFallback>
+      <AvatarFallback className="text-7xl sm:text-9xl md:text-7xl lg:text-9xl font-bold">{user?.name[0].toUpperCase()}</AvatarFallback>
       {!isConnectionProfileRoute && <>
-        {previewUrl && !uploading ? <div className="absolute -right-12 bottom-0 flex gap-4 items-center text-foreground"  >
+        {previewUrl && !uploading ? <div className="absolute right-0 bottom-0 flex gap-2 items-center text-foreground">
           <Button
             onClick={handleSubmit((data) =>
               // upload failed: drop the preview so the current picture shows again
@@ -73,7 +73,7 @@ export const ProfilPic = ({ user, uploaded, uploading, isConnectionProfileRoute 
           >
             <X className="size-5" />
           </Button>
-        </div> : !uploading ? <span className="absolute right-2 bottom-0"><ChooseFile control={control} /></span> : <span className="absolute -right-8 bottom-0 text-foreground text-xl">uploading...</span>}
+        </div> : !uploading ? <span className="absolute right-1 bottom-1 lg:right-3 lg:bottom-2"><ChooseFile control={control} /></span> : <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-sm text-foreground">uploading...</span>}
       </>}
     </Avatar>
   )

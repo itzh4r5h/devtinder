@@ -79,16 +79,16 @@ export const Received = ({ users }) => {
   return (
     <>
       {cards.length > 0 ? <LayoutGroup>
-        <div className="flex flex-wrap justify-center items-center gap-4 sm:gap-5 lg:gap-6 mt-10">
+        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:justify-center sm:items-start sm:gap-5 lg:gap-6 mt-8 sm:mt-10 w-full">
           {cards.map(({ user, connectionId }) => (
             <div
               onClick={() => setSelectedUser({ user, connectionId })}
               key={user._id}
-              className="max-w-40 sm:max-w-60 md:max-w-50 lg:max-w-70 w-full cursor-pointer"
+              className="w-full sm:max-w-60 md:max-w-50 lg:max-w-70 cursor-pointer"
             >
               <RequestsCard
                 user={user}
-                isSelected={selectedUser?._id === user._id}
+                isSelected={selectedUser?.user._id === user._id}
               />
             </div>
           ))
@@ -137,7 +137,7 @@ export const Received = ({ users }) => {
         </AnimatePresence>
       </LayoutGroup> :
         <div className="flex-1 flex justify-center items-center">
-          <h2 className="text-muted-foreground text-3xl leading-10">
+          <h2 className="text-muted-foreground text-2xl sm:text-3xl leading-9 sm:leading-10 text-center">
             You haven't received any request right now!
           </h2>
 

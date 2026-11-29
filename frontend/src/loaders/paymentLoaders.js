@@ -1,0 +1,6 @@
+import { getPaymentHistory, getPlans } from "@/api/payment";
+
+// not awaited: the page renders right away and <Await> shows the skeleton
+export const pricingLoader = () => ({ plansPromise: getPlans() })
+
+export const settingsLoader = () => ({ paymentsPromise: getPaymentHistory() })

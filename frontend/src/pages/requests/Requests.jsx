@@ -5,7 +5,8 @@ import { Received } from "./Received";
 import { Sent } from "./Sent";
 import { useSelector } from "react-redux";
 import { Suspense } from "react";
-import { RequestsSkekelton } from "@/skeletons/RequestsSkekelton";
+import { RequestsSkeleton } from "@/skeletons/RequestsSkeleton";
+import { LoadError } from "@/components/LoadError";
 
 export const Requests = () => {
   const location = useLocation();
@@ -30,11 +31,11 @@ export const Requests = () => {
   return (
     <section className="my-6 flex flex-1 flex-col">
 
-      <div className="md:w-2/3 lg:w-1/2 mx-auto">
+      <div className="w-full sm:w-2/3 lg:w-1/2 mx-auto">
         <Tabs activeRoute={activeRoute} tabs={tabs} />
       </div>
-      <Suspense fallback={<RequestsSkekelton />}>
-        <Await resolve={requestsPromise}>
+      <Suspense fallback={<RequestsSkeleton sent={activeRoute === tabs[1].route} />}>
+        <Await resolve={requestsPromise} errorElement={<LoadError what="your requests" />}>
           {() => {
             return <>
               {activeRoute === tabs[0].route && <Received users={received} />}
