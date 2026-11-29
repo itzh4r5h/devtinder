@@ -240,11 +240,18 @@ The frontend needs **no `.env`**. On `localhost` it talks to `http://localhost:5
 ### 🔥 Discover
 - **Swipe feed.** Drag or tap a card to mark a developer *interested* or *ignored*, with a refresh for more profiles.
 - **Smart feed.** It never shows yourself, existing connections, people you already swiped, or accounts without an active plan.
+- **Live feed cleanup.** If someone on your feed sends you a request, their card disappears right away. You answer them from Requests instead.
 
 ### 🤝 Connect
 - **Requests.** Received and sent tabs. Accept or reject from a swipeable card, and cancel requests you sent.
 - **Connections list.** Sorted by the latest message, with unread badges, typing indicators and online dots.
+- **Live requests.** New requests show up instantly with a toast. A cancelled request disappears on its own, and you get a toast when someone accepts yours.
 - **Disconnect** after a confirmation. This deletes the chat for both people, updates both sides live, and lets you find each other in the feed again later.
+
+### 🔔 Notifications
+- **Navbar badges.** Pending requests show on *Requests* and unread messages on *Connections*. On mobile, a dot on the menu button means something is new.
+- **Unread count on each connection card.**
+- **Always in sync.** Badges update live in every open tab, are counted once even when several events report the same change, and refresh after a reconnect so nothing missed while offline is lost.
 
 ### 💬 Real-time chat
 - **Instant messaging** over Socket.io with optimistic sending, a retry option on failed messages and infinite scroll for older history.
@@ -491,7 +498,8 @@ All routes are prefixed with **`/api/v1`**. Authentication uses the `token` cook
 | `GET` | `/req` | pending requests you sent |
 | `POST` | `/review` | accept or reject a received request |
 | `GET` | `/review` | received requests |
-| `GET` | `/view` | your connections |
+| `GET` | `/view` | your connections, each with its `unread` message count |
+| `GET` | `/notifications` | badge counts: `{ pendingRequests, unreadMessages, unreadByUser }` |
 | `DELETE` | `/:connection_id` | disconnect. Deletes the connection and the chat for both users |
 
 </details>
@@ -517,6 +525,10 @@ All routes are prefixed with **`/api/v1`**. Authentication uses the `token` cook
 | emit | `presence:list` | `{}` → `{ success, users: [{ userId, online, lastSeenAt }] }` |
 | listen | `chat:message` · `chat:typing` · `chat:read` · `chat:cleared` | new messages, typing, read receipts, clears from your other tabs |
 | listen | `presence:online` · `presence:offline` | `{ userId, lastSeenAt? }`, sent only to your connections |
+| listen | `request:received` | `{ connectionId, user }`, someone sent you a request |
+| listen | `request:cancelled` | `{ connectionId }`, the sender cancelled it |
+| listen | `request:reviewed` | `{ connectionId, status }`, you accepted or rejected a request (all your tabs) |
+| listen | `request:accepted` | `{ connectionId, user }`, someone accepted the request you sent |
 | listen | `connection:removed` | `{ connectionId, conversationId, userId }`, sent to both users when either one disconnects |
 
 </details>

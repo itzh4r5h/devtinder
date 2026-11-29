@@ -10,9 +10,11 @@ import { useEffect, useState } from "react";
 import { RequestsCardModal } from "./RequestsCardModal";
 import { useDispatch } from "react-redux";
 import { reviewRecievedReq } from "@/store/thunks/requestsThunk";
+import { receivedRequestRemoved } from "@/store/slices/requestsSlice";
 
 export const Received = ({ users }) => {
-  const [cards, setCards] = useState(users);
+  // straight from the store, so requests arriving / cancelled live show up here
+  const cards = users;
   const [selectedUser, setSelectedUser] = useState(null);
   const dispatch = useDispatch()
   useEffect(() => {
@@ -67,9 +69,8 @@ export const Received = ({ users }) => {
         dispatch(reviewRecievedReq({ status: 'rejected', id: selectedUser.connectionId }))
         break;
     }
-    setCards((prev) =>
-      prev.filter((cardUser) => cardUser.user._id !== selectedUser.user._id),
-    );
+    // right away, the request:reviewed socket event confirms it (counted once either way)
+    dispatch(receivedRequestRemoved(selectedUser.connectionId));
     setIsAnimating(false);
     setSelectedUser(null);
 

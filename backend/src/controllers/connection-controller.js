@@ -2,8 +2,17 @@ import { CustomError } from "../middlewares/error-middleware.js";
 import { Connection } from "../models/connection-model.js";
 import { User } from "../models/user-model.js";
 import { connectionReqValidator } from "../joi-validators/connnection-validators.js";
-import { deleteConversation } from "../services/chat-service.js";
+import { deleteConversation, getUnreadByUser } from "../services/chat-service.js";
 import { emitToUser } from "../socket/index.js";
+
+// the public bits of a user that request notifications carry, same fields the request lists show
+const requestUser = (user) => ({
+  _id: user._id,
+  name: user.name,
+  role: user.role,
+  profilePic: user.profilePic,
+  tags: user.tags,
+});
 
 // ==================================== SEND REQUEST ====================================
 export const sendRequest = async (req, res) => {
@@ -42,7 +51,12 @@ export const sendRequest = async (req, res) => {
     throw new CustomError("invalid req", 400);
   }
 
-  await Connection.create({ fromUser: loggedInUserId, toUser: id, status });
+  const connection = await Connection.create({ fromUser: loggedInUserId, toUser: id, status });
+
+  // live badge + list update for the receiver; an "ignored" swipe is never shown to them
+  if (status === "interested") {
+    emitToUser(id, "request:received", { connectionId: connection._id, user: requestUser(req.user) });
+  }
 
   res.status(200).json({
     success: true,
@@ -89,6 +103,8 @@ export const cancelSentRequest = async (req, res) => {
     throw new CustomError("connection req not found", 404);
   }
 
+  // the receiver's badge and pending list drop it right away
+  emitToUser(connectionReq.toUser, "request:cancelled", { connectionId: connectionReq._id });
 
   res.status(200).json({
     success: true,
@@ -106,18 +122,16 @@ export const reviewRequest = async (req, res) => {
     throw new CustomError(errorMessage, 400);
   }
 
-  const connectionReq = await Connection.findOne({
-    _id: id,
-    toUser: loggedInUserId,
-    status: "interested",
-  });
+  // one atomic update, so a double click can't accept twice and count the connection twice
+  const connectionReq = await Connection.findOneAndUpdate(
+    { _id: id, toUser: loggedInUserId, status: "interested" },
+    { $set: { status } },
+    { returnDocument: "after", runValidators: true },
+  );
 
   if (!connectionReq) {
     throw new CustomError("connection req not found", 404);
   }
-
-  connectionReq.status = status;
-  await connectionReq.save({ validateBeforeSave: true });
 
   if (status === 'accepted') {
     await User.findByIdAndUpdate(loggedInUserId, {
@@ -126,7 +140,16 @@ export const reviewRequest = async (req, res) => {
     await User.findByIdAndUpdate(connectionReq.fromUser, {
       $inc: { connections: 1 },
     });
+
+    // the sender gets a new connection; a rejection is never pushed to them
+    emitToUser(connectionReq.fromUser, "request:accepted", {
+      connectionId: connectionReq._id,
+      user: requestUser(req.user),
+    });
   }
+
+  // the reviewer's other tabs drop it from their pending list and badge
+  emitToUser(loggedInUserId, "request:reviewed", { connectionId: connectionReq._id, status });
 
   res.status(200).json({
     success: true,
@@ -205,13 +228,14 @@ export const viewConnections = async (req, res) => {
   })
     .populate("fromUser", "name profilePic role experience connections description tags age gender createdAt socials")
     .populate("toUser", "name profilePic role experience connections description tags age gender createdAt socials")
+  const unreadByUser = await getUnreadByUser(loggedInUserId);
+
   const data = connections.map((conn) => {
     // if logged in user is sender then return receiver user data
     // otherwise return sender data
-    if (loggedInUserId.toString() === conn.fromUser._id.toString()) {
-      return { user: conn.toUser, connectionId: conn._id };
-    }
-    return { user: conn.fromUser, connectionId: conn._id };
+    const user = loggedInUserId.toString() === conn.fromUser._id.toString() ? conn.toUser : conn.fromUser;
+    // unread messages from this connection, for the badge on their card
+    return { user, connectionId: conn._id, unread: unreadByUser[user._id.toString()] ?? 0 };
   });
 
   res.status(200).json({
@@ -263,5 +287,24 @@ export const connectionFeed = async (req, res) => {
     users,
     currentPage: page,
     totalUsers,
+  });
+};
+
+// ==================================== NOTIFICATION COUNTS ====================================
+// badge counts for the navbar on page load; after that the socket events keep them live
+// (request:received / request:cancelled / request:reviewed, chat:message / chat:read)
+export const viewNotifications = async (req, res) => {
+  const loggedInUserId = req.user._id;
+
+  const [pendingRequests, unreadByUser] = await Promise.all([
+    Connection.countDocuments({ toUser: loggedInUserId, status: "interested" }),
+    getUnreadByUser(loggedInUserId),
+  ]);
+
+  res.status(200).json({
+    success: true,
+    pendingRequests,
+    unreadMessages: Object.values(unreadByUser).reduce((sum, count) => sum + count, 0),
+    unreadByUser,
   });
 };

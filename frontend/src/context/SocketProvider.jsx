@@ -21,6 +21,9 @@ import {
 import { getConversations, getMessages } from "@/store/thunks/chatThunk";
 import { TYPING_TIMEOUT_MS } from "@/lib/chat-utils";
 import { isDisconnectingHere, removeConnectionLocally } from "@/store/thunks/disconnectThunk";
+import { getNotifications, requestAcceptedByMe, sentRequestAccepted } from "@/store/thunks/notificationsThunk";
+import { receivedRequestRemoved, requestReceived } from "@/store/slices/requestsSlice";
+import { feedUserRemoved } from "@/store/slices/feedSlice";
 
 const ACK_TIMEOUT_MS = 10 * 1000
 
@@ -88,6 +91,8 @@ export const SocketProvider = ({ children }) => {
     socket.on("connect", () => {
       dispatch(setSocketStatus({ status: "connected" }))
       requestPresence(socket)
+      // badge + connections count, catches up on events missed while offline
+      dispatch(getNotifications())
       if (hasConnected) resync()
       hasConnected = true
     })
@@ -179,6 +184,31 @@ export const SocketProvider = ({ children }) => {
       if (removed && !isDisconnectingHere(event.connectionId)) {
         toast.info(`you are no longer connected with ${removed.user.name}`)
       }
+    })
+
+    // ---- connection requests ----
+    socket.on("request:received", ({ connectionId, user }) => {
+      dispatch(requestReceived({ connectionId, user }))
+      // they may be on our feed right now, answer from requests instead of swiping them
+      if (user?._id) dispatch(feedUserRemoved(user._id))
+      toast.info(`${user?.name ?? "someone"} sent you a connection request`, { toastId: `request-${connectionId}` })
+    })
+
+    // the sender cancelled before we answered
+    socket.on("request:cancelled", ({ connectionId }) => {
+      dispatch(receivedRequestRemoved(connectionId))
+    })
+
+    // we accepted / rejected it, in this tab or another one
+    socket.on("request:reviewed", ({ connectionId, status }) => {
+      dispatch(receivedRequestRemoved(connectionId))
+      if (status === "accepted") dispatch(requestAcceptedByMe())
+    })
+
+    // they accepted the request we sent
+    socket.on("request:accepted", ({ connectionId, user }) => {
+      dispatch(sentRequestAccepted({ connectionId }))
+      toast.success(`${user?.name ?? "someone"} accepted your request`, { toastId: `accepted-${connectionId}` })
     })
 
     socket.on("presence:online", ({ userId }) => {

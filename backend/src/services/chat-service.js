@@ -231,3 +231,23 @@ export const deleteConversation = async (userId, otherUserId) => {
 
   return conversation._id;
 };
+
+// ==================================== UNREAD COUNTS ====================================
+// unread messages for this user, keyed by the other participant's id (only conversations with unread > 0)
+export const getUnreadByUser = async (userId) => {
+  const id = userId.toString();
+
+  const conversations = await Conversation.find({
+    participants: userId,
+    [`unread.${id}`]: { $gt: 0 },
+  })
+    .select("participants unread")
+    .lean();
+
+  const unreadByUser = {};
+  for (const conversation of conversations) {
+    const other = conversation.participants.find((p) => p.toString() !== id);
+    if (other) unreadByUser[other.toString()] = conversation.unread[id];
+  }
+  return unreadByUser;
+};
