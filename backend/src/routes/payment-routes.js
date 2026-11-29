@@ -17,13 +17,13 @@ export const paymentWebhookHandler = [
   asyncHandler(handleWebhook),
 ];
 
-// open to every logged in user - unpaid and expired users need these to buy or renew
 export const paymentRouter = express.Router();
 
-paymentRouter.use(isAuthorized);
-
-// for showing the pricing cards
+// public - the home page shows pricing to logged out visitors
 paymentRouter.get("/plans", asyncHandler(viewPlans));
+
+// everything below is open to every logged in user - unpaid and expired users need these to buy or renew
+paymentRouter.use(isAuthorized);
 // for creating a razorpay order before opening checkout
 paymentRouter.post("/order", isValidData, asyncHandler(createPaymentOrder));
 // for deleting an order when checkout is closed without paying
