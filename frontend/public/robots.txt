@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /feed
+Disallow: /requests/
+Disallow: /connections
+Disallow: /profile
+Disallow: /settings
+Disallow: /pricing
+Disallow: /renew
+Disallow: /verify-email
+
+Sitemap: https://devtinder.itzh4r5h.com/sitemap.xml

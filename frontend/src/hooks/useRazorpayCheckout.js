@@ -147,6 +147,8 @@ export const useRazorpayCheckout = () => {
         currency: order.currency,
         name: "DevTinder",
         description: `${plan} premium`,
+        // shown in the checkout header, razorpay wants an absolute url to a square image (256px+)
+        image: `${window.location.origin}/icon-512.png`,
         prefill: order.prefill,
         theme: { color: THEME_COLOR },
         handler: async (response) => {
