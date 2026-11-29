@@ -1,6 +1,7 @@
+import { Link } from "react-router";
 import { Check, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatRupees } from "@/lib/premium";
@@ -21,7 +22,14 @@ const ctaLabel = (plan, mode) => {
   return `Get ${plan.name.toLowerCase()}`
 }
 
-export const PlanCard = ({ plan, featured, mode, loading, disabled, onSelect }) => {
+const ctaClass = (featured) =>
+  cn(
+    "h-12 w-full cursor-pointer rounded-full text-lg font-bold text-foreground capitalize",
+    featured ? "button-bg" : "border border-white/20 bg-white/5 hover:bg-white/10"
+  )
+
+// `to` turns the button into a link (home page preview), otherwise onSelect starts checkout
+export const PlanCard = ({ plan, featured, mode, loading, disabled, onSelect, to, ctaLabel: label }) => {
   // whole rupees, in paise like the other amounts
   const perMonth = plan.months > 1 ? Math.round(plan.amount / plan.months / 100) * 100 : null
   const hasDiscount = plan.originalAmount > plan.amount
@@ -69,18 +77,16 @@ export const PlanCard = ({ plan, featured, mode, loading, disabled, onSelect }) 
           ))}
         </ul>
 
-        <Button
-          size="lg"
-          onClick={() => onSelect(plan.id)}
-          disabled={disabled}
-          className={cn(
-            "h-12 w-full cursor-pointer rounded-full text-lg font-bold text-foreground capitalize",
-            featured ? "button-bg" : "border border-white/20 bg-white/5 hover:bg-white/10"
-          )}
-        >
-          {loading && <Spinner className="size-5" />}
-          {ctaLabel(plan, mode)}
-        </Button>
+        {to ? (
+          <Link to={to} className={cn(buttonVariants({ size: "lg" }), ctaClass(featured))}>
+            {label ?? ctaLabel(plan, mode)}
+          </Link>
+        ) : (
+          <Button size="lg" onClick={() => onSelect(plan.id)} disabled={disabled} className={ctaClass(featured)}>
+            {loading && <Spinner className="size-5" />}
+            {label ?? ctaLabel(plan, mode)}
+          </Button>
+        )}
       </div>
     </div>
   )

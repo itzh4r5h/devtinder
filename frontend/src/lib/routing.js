@@ -17,7 +17,7 @@ import { VerifyEmail } from "@/pages/auth/VerifyEmail";
 import { ResendVerification } from "@/pages/auth/ResendVerification";
 import { ForgotPassword } from "@/pages/auth/ForgotPassword";
 import { Pricing } from "@/pages/pricing/Pricing";
-import { pricingLoader, settingsLoader } from "@/loaders/paymentLoaders";
+import { homeLoader, pricingLoader, settingsLoader } from "@/loaders/paymentLoaders";
 
 
 export const routes = [
@@ -30,6 +30,7 @@ export const routes = [
       {
         index: true,
         Component: Home,
+        loader: homeLoader,
         handle: {
           access: "public"
         }

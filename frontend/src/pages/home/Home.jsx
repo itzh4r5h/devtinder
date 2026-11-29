@@ -2,6 +2,7 @@ import { MOCK_USERS } from "@/mock/user-data";
 import { FeedPreview } from "./FeedPreview";
 import { Hero } from "./Hero";
 import { HowItWorks } from "./HowItWorks";
+import { PricingPreview } from "./PricingPreview";
 
 export const Home = () => {
   const modified_mock_users = MOCK_USERS.map((user) => {
@@ -14,6 +15,7 @@ export const Home = () => {
       <Hero user={modified_mock_users[8]} />
       <HowItWorks />
       <FeedPreview mock_users={modified_mock_users} />
+      <PricingPreview />
 
       <section className="flex flex-col justify-center text-6xl font-medium leading-[1.05] tracking-tight mb-10">
         <p className="self-start">
