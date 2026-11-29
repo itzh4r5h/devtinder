@@ -15,8 +15,9 @@ export const profilePicValidator = () => {
 
       return file; // valid
     }).messages({
-      "file.type": "only png, jpeg and webp files are allowed",
-      "file.size": `File size must not exceed 2MB`,
+      // same messages as the backend (PATCH /users/pic)
+      "file.type": "Only png and jpeg and webp images are allowed",
+      "file.size": "image must be smaller than 2MB",
     }),
 
   }); return schema
