@@ -13,20 +13,33 @@ const slotClass = "data-[active=true]:ring-secondary uppercase"
 const groupClass =
   "*:data-[slot=input-otp-slot]:h-10 *:data-[slot=input-otp-slot]:w-full *:data-[slot=input-otp-slot]:text-xl flex-1"
 
-// "enter the code we sent to x": a 6 character, case insensitive otp with a resend button.
-// controlled, the parent owns the value and the submit button
-export const InputOTPForm = ({ id = "otp-verification", email, value, onChange, onResend, resendIn = 0, resending = false }) => {
+// a 6 character, case insensitive otp with a resend button, used by change email and
+// forgot password. controlled, the parent owns the value and the submit button.
+// email: shows "enter the code we sent to x" above it, leave it out when the page already says so
+export const InputOTPForm = ({
+  id = "otp-verification",
+  label = "Verification code",
+  email,
+  value,
+  onChange,
+  onBlur,
+  onResend,
+  resendIn = 0,
+  resending = false,
+}) => {
   return (
     <div className="text-foreground flex flex-col gap-4">
-      <p className="text-foreground text-base">
-        Enter the verification code we sent to{" "}
-        <span className="font-medium break-all lowercase">{email}</span>
-      </p>
+      {email && (
+        <p className="text-foreground text-base">
+          Enter the verification code we sent to{" "}
+          <span className="font-medium break-all lowercase">{email}</span>
+        </p>
+      )}
 
       <Field>
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <FieldLabel htmlFor={id} className="text-foreground text-base">
-            Verification code
+            {label}
           </FieldLabel>
           <Button
             type="button"
@@ -47,6 +60,7 @@ export const InputOTPForm = ({ id = "otp-verification", email, value, onChange, 
           value={value}
           // the code is case insensitive, show it the way it looks in the email
           onChange={(next) => onChange(next.toUpperCase())}
+          onBlur={onBlur}
           containerClassName="w-full"
         >
           <InputOTPGroup className={groupClass}>
