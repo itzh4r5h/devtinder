@@ -9,8 +9,10 @@ import { authFormValidator } from "@/joi-validators/authFormValidator";
 import { useForm } from "react-hook-form";
 import { joiResolver } from '@hookform/resolvers/joi'
 import { useValidationErrorToast } from "@/hooks/useValidationErrorToast";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { signin, signup } from "@/store/thunks/authThunk";
+import { useCountdown } from "@/hooks/useCountdown";
+import { LockBanner } from "@/pages/settings/SettingsLockBanner";
 
 export const Form = ({ activeRoute }) => {
   const schema = useMemo(() => {
@@ -20,6 +22,9 @@ export const Form = ({ activeRoute }) => {
   const { register, handleSubmit, reset, formState: { errors } } = useForm({ resolver: joiResolver(schema), reValidateMode: 'onSubmit' })
   const dispatch = useDispatch()
   const navigate = useNavigate()
+  // 5 wrong passwords lock signin for 24h, resetting the password unlocks it
+  const signinLockedFor = useCountdown(useSelector((state) => state.auth.signinLockedUntil))
+  const isLocked = activeRoute === "/signin" && signinLockedFor > 0
 
   const submitForm = async (data) => {
     switch (activeRoute) {
@@ -107,8 +112,22 @@ export const Form = ({ activeRoute }) => {
             </Link>
           </div>
         )}
+        {isLocked && (
+          <div className="flex flex-col gap-2">
+            <LockBanner secondsLeft={signinLockedFor}>
+              Too many wrong passwords. Sign in is locked for
+            </LockBanner>
+            <Link
+              to="/forgot-password"
+              className="text-secondary text-sm font-medium tracking-wide self-center"
+            >
+              Reset your password to unlock it now
+            </Link>
+          </div>
+        )}
         <Button
           type="submit"
+          disabled={isLocked}
           variant="outline"
           size="lg"
           className={`${activeRoute === "/signup" && 'mt-2'} button-bg font-bold text-lg cursor-pointer capitalize rounded-full py-4 w-full text-foreground`}

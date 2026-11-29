@@ -2,7 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef } from "react";
 import { useDispatch, useSelector, useStore } from "react-redux";
 import { useNavigate } from "react-router";
 import { toast } from "react-toastify";
-import { createSocket } from "@/api/socket";
+import { createSocket, waitForSocketHold } from "@/api/socket";
 import { httpReq, notifyPremiumRequired } from "@/api/httpReq";
 import { isPremium } from "@/lib/premium";
 import { SocketContext } from "./socketContext";
@@ -114,10 +114,13 @@ export const SocketProvider = ({ children }) => {
 
     socket.on("disconnect", async (reason) => {
       dispatch(setSocketStatus({ status: "disconnected" }))
-      // the server drops the socket when the jwt or the premium plan expires,
+      // the server drops the socket when the jwt or the premium plan expires (or the password changed),
       // check which one: an expired plan updates the user (that tears this socket down)
       if (reason === "io server disconnect") {
         try {
+          // a password change in this tab: wait until its new cookie is set
+          await waitForSocketHold()
+          if (disposed) return
           const res = await httpReq.get("/users/me")
           if (disposed) return
           if (isPremium(res.data)) {

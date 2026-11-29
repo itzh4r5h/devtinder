@@ -1,14 +1,7 @@
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from "@/components/ui/input-otp";
-import { REGEXP_ONLY_DIGITS_AND_CHARS } from "input-otp";
-import { ArrowLeft, KeyRound, Mail, RefreshCw, Send, ShieldCheck } from "lucide-react";
+import { ArrowLeft, KeyRound, Mail, Send, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Controller, useForm } from "react-hook-form";
@@ -20,6 +13,7 @@ import { useCountdown } from "@/hooks/useCountdown";
 import { resetPassword, sendForgotPasswordOtp } from "@/store/thunks/authThunk";
 import { clearResetEmail } from "@/store/slices/authSlice";
 import { PasswordInput } from "@/components/PasswordInput";
+import { InputOTPForm } from "@/components/InputOTPForm";
 import { AuthCardLayout } from "./AuthCardLayout";
 
 const buttonClass =
@@ -118,60 +112,25 @@ const ResetStep = ({ email, secondsLeft }) => {
     setIsResending(false);
   };
 
-  const slotClass = "data-[active=true]:ring-secondary uppercase";
-  const groupClass =
-    "*:data-[slot=input-otp-slot]:h-10 *:data-[slot=input-otp-slot]:w-full *:data-[slot=input-otp-slot]:text-xl flex-1";
-
   return (
     <form onSubmit={handleSubmit(submitForm)}>
       <FieldGroup>
-        <Field>
-          <div className="flex items-center justify-between gap-2">
-            <FieldLabel htmlFor="otp" className="text-foreground text-base">
-              Reset code
-            </FieldLabel>
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={resendCode}
-              disabled={isResending || secondsLeft > 0}
-              className="active-bar font-bold text-sm cursor-pointer capitalize rounded-full py-4 text-foreground tabular-nums"
-            >
-              <RefreshCw className="size-4" />
-              {isResending ? "sending..." : secondsLeft > 0 ? `resend in ${secondsLeft}s` : "resend code"}
-            </Button>
-          </div>
-          <Controller
-            name="otp"
-            control={control}
-            render={({ field }) => (
-              <InputOTP
-                id="otp"
-                maxLength={6}
-                pattern={REGEXP_ONLY_DIGITS_AND_CHARS}
-                value={field.value}
-                // the code is case insensitive, show it the way it looks in the email
-                onChange={(value) => field.onChange(value.toUpperCase())}
-                onBlur={field.onBlur}
-                containerClassName="w-full"
-              >
-                <InputOTPGroup className={groupClass}>
-                  <InputOTPSlot index={0} className={slotClass} />
-                  <InputOTPSlot index={1} className={slotClass} />
-                  <InputOTPSlot index={2} className={slotClass} />
-                </InputOTPGroup>
-                {/* same color as the otp box outlines */}
-                <InputOTPSeparator className="flex items-center mx-1 text-input" />
-                <InputOTPGroup className={groupClass}>
-                  <InputOTPSlot index={3} className={slotClass} />
-                  <InputOTPSlot index={4} className={slotClass} />
-                  <InputOTPSlot index={5} className={slotClass} />
-                </InputOTPGroup>
-              </InputOTP>
-            )}
-          />
-        </Field>
+        <Controller
+          name="otp"
+          control={control}
+          render={({ field }) => (
+            <InputOTPForm
+              id="otp"
+              label="Reset code"
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              onResend={resendCode}
+              resendIn={secondsLeft}
+              resending={isResending}
+            />
+          )}
+        />
 
         <Field>
           <FieldLabel htmlFor="password" className="text-foreground text-base">

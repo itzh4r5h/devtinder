@@ -21,6 +21,24 @@ const passwordObj = {
     }),
 };
 
+// only checks that a password was sent, strength rules apply when a password is set.
+// otherwise changing the rules would lock out users with older passwords
+const currentPasswordSchema = Joi.string().max(20).required().messages({
+  "string.empty": "password is required",
+  "any.required": "password is required",
+  "string.max": "invalid credentials",
+});
+
+// otp is 6 letters/digits, case doesn't matter
+const otpSchema = Joi.string().trim().alphanum().length(6).required().messages({
+  "string.empty": "otp is required",
+  "any.required": "otp is required",
+  "string.alphanum": "invalid otp",
+  "string.length": "otp must be 6 characters",
+});
+
+const validate = (schema, data) => getOnlyErrorMessage(schema.validate(data).error);
+
 export const signupValidator = (data) => {
 
   const schema = Joi.object({
@@ -41,13 +59,7 @@ export const signinValidator = (data) => {
 
   const schema = Joi.object({
     email: Joi.string().trim().lowercase().email().required(),
-    // only check that a password was sent, strength rules apply at signup and reset.
-    // otherwise changing the rules would lock out users with older passwords
-    password: Joi.string().max(20).required().messages({
-      "string.empty": "password is required",
-      "any.required": "password is required",
-      "string.max": "invalid credentials",
-    }),
+    password: currentPasswordSchema,
   });
 
   const { error } = schema.validate(data);
@@ -91,13 +103,7 @@ export const resetPasswordValidator = (data) => {
 
   const schema = Joi.object({
     email: Joi.string().trim().lowercase().email().required(),
-    // otp is 6 letters/digits, case doesn't matter
-    otp: Joi.string().trim().alphanum().length(6).required().messages({
-      "string.empty": "otp is required",
-      "any.required": "otp is required",
-      "string.alphanum": "invalid otp",
-      "string.length": "otp must be 6 characters",
-    }),
+    otp: otpSchema,
     ...passwordObj,
   });
 
@@ -106,3 +112,27 @@ export const resetPasswordValidator = (data) => {
   const errorMessage = getOnlyErrorMessage(error);
   return errorMessage;
 };
+
+export const changePasswordValidator = (data) =>
+  validate(
+    Joi.object({
+      currentPassword: currentPasswordSchema.label("current password"),
+      newPassword: passwordObj.password.label("new password"),
+    }),
+    data,
+  );
+
+export const changeEmailValidator = (data) =>
+  validate(
+    Joi.object({
+      newEmail: Joi.string().trim().lowercase().email().max(254).required().label("new email"),
+      password: currentPasswordSchema,
+    }),
+    data,
+  );
+
+export const otpValidator = (data) => validate(Joi.object({ otp: otpSchema }), data);
+
+// for actions that only need the password again, like deleting the account
+export const passwordValidator = (data) =>
+  validate(Joi.object({ password: currentPasswordSchema }), data);

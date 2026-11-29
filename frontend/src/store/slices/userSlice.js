@@ -16,6 +16,10 @@ const userSlice = createSlice({
     },
     clearUser: (state) => {
       state.user = null
+    },
+    // merges a few fields, e.g. the email change state
+    patchUser: (state, action) => {
+      if (state.user) Object.assign(state.user, action.payload)
     }
   },
   extraReducers: (builder) => {
@@ -56,5 +60,5 @@ const userSlice = createSlice({
   }
 })
 
-export const { setUser, clearUser } = userSlice.actions
+export const { setUser, clearUser, patchUser } = userSlice.actions
 export const userReducer = userSlice.reducer
