@@ -1,14 +1,15 @@
-import { useState } from "react"
 import { RequestsCard } from "./RequestsCard"
 import { useDispatch } from "react-redux"
 import { cancelSentReq } from "@/store/thunks/requestsThunk"
+import { sentRequestRemoved } from "@/store/slices/requestsSlice"
 
 export const Sent = ({ users }) => {
-  const [cards, setCards] = useState(users)
+  // straight from the store, so a request they accept meanwhile disappears from here
+  const cards = users
   const dispatch = useDispatch()
-  const cancelReq = (connectionId, id) => {
+  const cancelReq = (connectionId) => {
     dispatch(cancelSentReq(connectionId))
-    setCards(prev => prev.filter(({ user }) => user._id !== id))
+    dispatch(sentRequestRemoved(connectionId))
   }
 
   if (cards.length === 0) {
@@ -27,7 +28,7 @@ export const Sent = ({ users }) => {
         <div key={user._id} className="w-full sm:max-w-60 md:max-w-50 lg:max-w-70">
           <RequestsCard
             user={user}
-            cancelReq={() => cancelReq(connectionId, user._id)}
+            cancelReq={() => cancelReq(connectionId)}
             sentReq={true}
           />
         </div>

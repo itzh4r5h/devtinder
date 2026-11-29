@@ -19,7 +19,13 @@ export const SwipeCards = ({ users }) => {
   const activeRoute = location.pathname
   const { userLoading, currentPage, totalUsers } = useSelector(state => state.feed)
   const dispatch = useDispatch()
-  const [cards, setCards] = useState(users);
+  const [allCards, setCards] = useState(users);
+  // users taken off the feed while it's open (they sent us a request meanwhile)
+  const removedUserIds = useSelector(state => state.feed.removedUserIds)
+  const cards = useMemo(
+    () => (activeRoute === '/feed' ? allCards.filter((user) => !removedUserIds[user._id]) : allCards),
+    [allCards, removedUserIds, activeRoute]
+  )
 
   const [loading, setLoading] = useState(true);
 

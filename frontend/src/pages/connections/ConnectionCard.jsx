@@ -16,10 +16,10 @@ import { Badge } from "@/components/ui/badge";
 import { formatListTime } from "@/lib/chat-utils";
 import { usePresence } from "@/hooks/usePresence";
 import { OnlineDot } from "./chat/OnlineDot";
-import { DisconnectDialog } from "./DisconnectDialog";
-import { useState } from "react";
 
-export const ConnecitonCard = ({ connection }) => {
+// onDisconnect opens the confirm dialog, which lives in the list: a successful disconnect
+// removes this card, a dialog inside it would unmount while open and leave the page inert
+export const ConnecitonCard = ({ connection, onDisconnect }) => {
   const { pathname } = useLocation();
 
   const isActive = pathname === `/connections/${connection.connectionId}`;
@@ -27,9 +27,9 @@ export const ConnecitonCard = ({ connection }) => {
   const conversation = useSelector((state) => state.chat.conversations[connection.user._id]);
   const isTyping = useSelector((state) => Boolean(state.chat.typing[connection.user._id]));
   const lastMessage = conversation?.lastMessage;
-  const unread = conversation?.unread ?? 0;
+  // the chat list is exact once loaded, /connection/view's count covers the moment before
+  const unread = conversation?.unread ?? connection.unread ?? 0;
   const { online } = usePresence(connection.user._id);
-  const [disconnectOpen, setDisconnectOpen] = useState(false);
 
   return (
     <motion.div
@@ -116,15 +116,13 @@ export const ConnecitonCard = ({ connection }) => {
           >
             {/* view profile and clear chat live in the chat header menu */}
             <DropdownMenuItem
-              onClick={() => setDisconnectOpen(true)}
+              onClick={() => onDisconnect(connection)}
               className="text-md capitalize tracking-wide cursor-pointer px-3 data-highlighted:bg-red-600 focus:bg-red-600 text-red-600 data-highlighted:text-foreground font-bold">
               <Unplug className="size-5" />
               disconnect
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-
-        <DisconnectDialog connection={connection} open={disconnectOpen} onOpenChange={setDisconnectOpen} />
       </CardContent>
     </motion.div>
   );

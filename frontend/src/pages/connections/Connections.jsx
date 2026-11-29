@@ -1,10 +1,11 @@
 import { useSelector } from "react-redux";
 import { ConnecitonCard } from "./ConnectionCard";
 import { Await, useLoaderData, useNavigate, useParams } from "react-router";
-import { Suspense, useEffect, useMemo } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { ConnectionsSkeleton } from "@/skeletons/ConnectionsSkeleton";
 import { Chat } from "./chat/Chat";
 import { ChatPlaceholder } from "./chat/ChatPlaceholder";
+import { DisconnectDialog } from "./DisconnectDialog";
 import { LoadError } from "@/components/LoadError";
 
 const lastMessageTime = (conversation) =>
@@ -18,6 +19,14 @@ export const Connections = () => {
 
   const activeConnection = connectionsData.find((conn) => conn.connectionId === connectionId)
   const navigate = useNavigate()
+  // the connection being disconnected. kept after the card is gone so the dialog can close
+  // (and clean up after itself) normally
+  const [disconnectTarget, setDisconnectTarget] = useState(null)
+  const [disconnectOpen, setDisconnectOpen] = useState(false)
+  const openDisconnect = (connection) => {
+    setDisconnectTarget(connection)
+    setDisconnectOpen(true)
+  }
 
   // the open chat's connection is gone (disconnected by either side): back to the list
   const isStaleChat = Boolean(connectionId && isConnectionsReceived && !activeConnection)
@@ -36,6 +45,7 @@ export const Connections = () => {
   )
 
   return (
+    <>
     <Suspense fallback={<ConnectionsSkeleton chatOpen={Boolean(connectionId)} />}>
       <Await resolve={connectionPromise} errorElement={<LoadError what="your connections" />}>
         {() => {
@@ -44,7 +54,7 @@ export const Connections = () => {
               {/* mobile shows either the list or the open chat, desktop shows both */}
               <div className={`${activeConnection ? "hidden md:flex" : "flex"} flex-col gap-3 rounded-xl overflow-y-scroll no-scrollbar min-h-0`}>
                 {sortedConnections.map((conn) => {
-                  return <ConnecitonCard connection={conn} key={conn.connectionId} />;
+                  return <ConnecitonCard connection={conn} key={conn.connectionId} onDisconnect={openDisconnect} />;
                 })}
               </div>
 
@@ -66,5 +76,11 @@ export const Connections = () => {
         }}
       </Await>
     </Suspense>
+
+    {/* outside Suspense too: the redirect after disconnecting an open chat reloads the list */}
+    {disconnectTarget && (
+      <DisconnectDialog connection={disconnectTarget} open={disconnectOpen} onOpenChange={setDisconnectOpen} />
+    )}
+    </>
   );
 };

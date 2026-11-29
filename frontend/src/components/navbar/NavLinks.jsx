@@ -15,8 +15,9 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { motion } from "motion/react";
 import { useDispatch, useSelector } from "react-redux";
 import { signout } from "@/store/thunks/authThunk";
+import { selectTotalUnread } from "@/store/selectors";
 
-const NavLi = ({ Icon, name, badge = 0 }) => {
+const NavLi = ({ Icon, name, badge = 0, badgeLabel = "unread messages" }) => {
   const location = useLocation();
   const activeRoute = location.pathname;
   const param = activeRoute.split("/")[2];
@@ -41,7 +42,7 @@ const NavLi = ({ Icon, name, badge = 0 }) => {
               {badge > 0 && (
                 <span
                   className="button-bg min-w-5 h-5 px-1.5 rounded-full text-xs font-bold text-foreground flex items-center justify-center tabular-nums"
-                  aria-label={`${badge} unread messages`}
+                  aria-label={`${badge} ${badgeLabel}`}
                 >
                   {badge > 99 ? "99+" : badge}
                 </span>
@@ -75,9 +76,13 @@ export const NavLinks = ({ forDrawer, isLoggedIn }) => {
   const navigate = useNavigate()
   const dispatch = useDispatch()
   // total unread chat messages, shown on the connections link
-  const totalUnread = useSelector((state) =>
-    Object.values(state.chat.conversations).reduce((sum, conv) => sum + (conv.unread || 0), 0)
-  )
+  const totalUnread = useSelector(selectTotalUnread)
+  // pending received requests, shown on the requests link
+  const pendingRequests = useSelector((state) => state.requests.pendingCount)
+  const badges = {
+    connections: { count: totalUnread, label: "unread messages" },
+    requests: { count: pendingRequests, label: "pending requests" },
+  }
   const handleSignout = async () => {
     await dispatch(signout())
     navigate('/signin', { replace: true })
@@ -133,7 +138,12 @@ export const NavLinks = ({ forDrawer, isLoggedIn }) => {
       {isLoggedIn &&
         linksAfterSignin.map((link) => (
           <li className="w-fit" key={link.name}>
-            <NavLi Icon={link.icon} name={link.name} badge={link.name === "connections" ? totalUnread : 0} />
+            <NavLi
+              Icon={link.icon}
+              name={link.name}
+              badge={badges[link.name]?.count ?? 0}
+              badgeLabel={badges[link.name]?.label}
+            />
           </li>
         ))}
 
