@@ -2,6 +2,7 @@ import { CustomError } from "../middlewares/error-middleware.js";
 import { Payment } from "../models/payment-model.js";
 import {
   activatePremium,
+  cancelOrder,
   createOrder,
   getOrderStatus,
   getPaymentHistory,
@@ -43,6 +44,26 @@ export const createPaymentOrder = async (req, res) => {
   res.status(201).json({
     success: true,
     order,
+  });
+};
+
+// ==================================== CANCEL ORDER (checkout closed without paying) ====================================
+export const cancelPaymentOrder = async (req, res) => {
+  const { error, value } = orderIdValidator({ orderId: req.params.orderId });
+
+  if (error) {
+    throw new CustomError(error, 400);
+  }
+
+  const result = await cancelOrder(req.user._id, value.orderId);
+  if (!result) {
+    throw new CustomError("order not found", 404);
+  }
+
+  res.status(200).json({
+    success: true,
+    deleted: result === "deleted",
+    message: result === "deleted" ? "order cancelled" : "order has a payment attempt, keeping it",
   });
 };
 

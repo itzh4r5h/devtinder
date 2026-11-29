@@ -164,6 +164,25 @@ export const markPaymentFailed = async (orderId, reason) => {
   );
 };
 
+// ==================================== CANCEL ABANDONED ORDER ====================================
+// called when the user closes checkout without paying, so unused "created" orders don't pile up
+// returns "deleted", "kept" (razorpay has seen a payment attempt) or null (no such open order)
+export const cancelOrder = async (userId, orderId) => {
+  const payment = await Payment.findOne({ razorpayOrderId: orderId, user: userId, status: "created" })
+    .select("_id")
+    .lean();
+  if (!payment) return null;
+
+  // the popup can be closed after paying (slow UPI, bank redirect) before checkout reports success;
+  // deleting then would make the webhook ignore a real payment, so only delete untouched orders
+  const order = await getRazorpay().orders.fetch(orderId);
+  if (order.status !== "created") return "kept";
+
+  // conditional, in case verify or the webhook moved it to paid in the meantime
+  const { deletedCount } = await Payment.deleteOne({ _id: payment._id, status: "created" });
+  return deletedCount ? "deleted" : "kept";
+};
+
 // ==================================== READS ====================================
 export const getOrderStatus = (userId, orderId) =>
   Payment.findOne({ razorpayOrderId: orderId, user: userId })
