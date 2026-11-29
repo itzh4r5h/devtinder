@@ -16,6 +16,7 @@ import { verifyEmailLoader } from "@/loaders/verifyEmailLoader";
 import { VerifyEmail } from "@/pages/auth/VerifyEmail";
 import { ResendVerification } from "@/pages/auth/ResendVerification";
 import { ForgotPassword } from "@/pages/auth/ForgotPassword";
+import { Pricing } from "@/pages/pricing/Pricing";
 
 
 export const routes = [
@@ -113,6 +114,22 @@ export const routes = [
         path: '/profile',
         Component: Profile,
         loader: profileLoader,
+        handle: {
+          access: "protected"
+        }
+      },
+      {
+        // never paid - also linked from the "buy premium" warning emails
+        path: '/pricing',
+        Component: Pricing,
+        handle: {
+          access: "protected"
+        }
+      },
+      {
+        // plan expired - linked from the "renew" warning emails, same page as pricing
+        path: '/renew',
+        Component: Pricing,
         handle: {
           access: "protected"
         }

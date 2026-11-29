@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProfileMenu } from "./ProfileMenu";
+import { PremiumStatus } from "../PremiumStatus";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { motion } from "motion/react";
 import { useDispatch, useSelector } from "react-redux";
@@ -136,12 +137,14 @@ export const NavLinks = ({ forDrawer, isLoggedIn }) => {
           </li>
         ))}
 
+      {isLoggedIn && forDrawer && <PremiumStatus className="mt-auto" />}
+
       {isLoggedIn && forDrawer && (
         <Button
           onClick={handleSignout}
           variant="outline"
           size="lg"
-          className="button-bg font-bold text-lg cursor-pointer capitalize w-ful mt-auto"
+          className="button-bg font-bold text-lg cursor-pointer capitalize w-ful"
         >
           <LogOutIcon /> Sign out
         </Button>

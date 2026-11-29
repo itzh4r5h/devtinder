@@ -3,10 +3,11 @@ import { useDispatch, useSelector, useStore } from "react-redux";
 import { useNavigate } from "react-router";
 import { toast } from "react-toastify";
 import { createSocket } from "@/api/socket";
-import { httpReq } from "@/api/httpReq";
+import { httpReq, notifyPremiumRequired } from "@/api/httpReq";
+import { isPremium } from "@/lib/premium";
 import { SocketContext } from "./socketContext";
 import { setIsLoggedIn } from "@/store/slices/authSlice";
-import { clearUser } from "@/store/slices/userSlice";
+import { clearUser, setUser } from "@/store/slices/userSlice";
 import {
   chatCleared,
   messageReceived,
@@ -33,13 +34,14 @@ export const SocketProvider = ({ children }) => {
   const isLoggedIn = useSelector((state) => state.auth.isLoggedIn)
   const myId = useSelector((state) => state.user.user?._id)
   const isProfileCompleted = useSelector((state) => state.user.user?.isProfileCompleted)
+  const hasPremium = useSelector((state) => isPremium(state.user.user))
   // presence only covers connections known when presence:list ran, so refetch when they change
   const connectionIds = useSelector((state) =>
     state.connections.connectionsData.map((conn) => conn.user._id).sort().join(",")
   )
 
-  // the backend refuses the handshake for an incomplete profile anyway
-  const canChat = Boolean(isLoggedIn && myId && isProfileCompleted)
+  // the backend refuses the handshake without premium or with an incomplete profile anyway
+  const canChat = Boolean(isLoggedIn && myId && hasPremium && isProfileCompleted)
 
   // starting online state of all connections, asked on every (re)connect
   const requestPresence = useCallback(
@@ -96,6 +98,12 @@ export const SocketProvider = ({ children }) => {
         dispatch(setSocketStatus({ status: "disconnected" }))
         return
       }
+      // no / expired plan: redirect to pricing / renew, never retried
+      if (err.data?.statusCode === 402) {
+        dispatch(setSocketStatus({ status: "unavailable", error: err.message }))
+        notifyPremiumRequired(err.data.code, err.message)
+        return
+      }
       if (err.data?.statusCode === 403) {
         // e.g. "please, complete your profile first" - shown on the composer, not retried
         dispatch(setSocketStatus({ status: "unavailable", error: err.message }))
@@ -106,11 +114,18 @@ export const SocketProvider = ({ children }) => {
 
     socket.on("disconnect", async (reason) => {
       dispatch(setSocketStatus({ status: "disconnected" }))
-      // the server drops the socket when the jwt expires, check if the session is still valid
+      // the server drops the socket when the jwt or the premium plan expires,
+      // check which one: an expired plan updates the user (that tears this socket down)
       if (reason === "io server disconnect") {
         try {
-          await httpReq.get("/users/me")
-          if (!disposed) socket.connect()
+          const res = await httpReq.get("/users/me")
+          if (disposed) return
+          if (isPremium(res.data)) {
+            socket.connect()
+          } else {
+            dispatch(setUser(res.data))
+            notifyPremiumRequired("PREMIUM_EXPIRED", "your premium has expired, please renew to continue")
+          }
         } catch {
           if (!disposed) onSessionExpired()
         }

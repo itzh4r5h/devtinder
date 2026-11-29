@@ -55,7 +55,12 @@ export const ProfilPic = ({ user, uploaded, uploading, isConnectionProfileRoute 
       {!isConnectionProfileRoute && <>
         {previewUrl && !uploading ? <div className="absolute -right-12 bottom-0 flex gap-4 items-center text-foreground"  >
           <Button
-            onClick={handleSubmit((data) => dispatch(updateProfilePic(data)))}
+            onClick={handleSubmit((data) =>
+              // upload failed: drop the preview so the current picture shows again
+              dispatch(updateProfilePic(data)).then((action) => {
+                if (updateProfilePic.rejected.match(action)) setPreviewUrl(null)
+              })
+            )}
             variant="outline"
             className="button-bg cursor-pointer rounded-full size-10"
           >
@@ -91,6 +96,8 @@ const ChooseFile = ({ control }) => {
             className="hidden"
             type="file"
             accept="image/png, image/jpeg, image/webp"
+            // reset so picking the same file again (after a cancel or failed upload) fires onChange
+            onClick={(e) => { e.target.value = null }}
             onChange={(e) => {
               const file = e.target.files?.[0] ?? null;
               field.onChange(file); // ← single File, not FileList

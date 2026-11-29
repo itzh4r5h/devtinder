@@ -6,6 +6,7 @@ import { sendEmail } from "../utils/sendEmail.js";
 import { emailVerification } from "../email-templates/email-verification.js";
 import { forgotPasswordOtp } from "../email-templates/forgot-password-otp.js";
 import crypto from "crypto";
+import { UNPAID_GRACE_DAYS } from "../config/plans.js";
 
 const FIFTEEN_MINS = 15 * 60 * 1000;
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
@@ -246,6 +247,8 @@ export const verifyEmail = async (req, res) => {
   user.verificationTokenHash = undefined;
   user.tokenExpiration = undefined;
   user.unverifiedExpiresAt = undefined;
+  // now the user has UNPAID_GRACE_DAYS to buy premium, otherwise the cleanup job deletes the account
+  user.scheduledDeletionAt = new Date(Date.now() + UNPAID_GRACE_DAYS * 24 * 60 * 60 * 1000);
   await user.save();
 
   const userData = removePasswordFromUser(user);

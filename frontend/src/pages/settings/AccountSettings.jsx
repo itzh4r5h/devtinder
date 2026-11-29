@@ -1,8 +1,7 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { UpdateEmail } from "./UpdateEmail";
 import { UpdatePassword } from "./UpdatePassword";
 import { DeleteAccount } from "./DeleteAccount";
+import { Billing } from "./Billing";
 import { Settings } from "lucide-react";
 
 export const AccountSettings = () => {
@@ -13,12 +12,14 @@ export const AccountSettings = () => {
         <span>Account Settings</span>
       </h1>
 
-      <div className="grid grid-cols-1 grid-rows-3 gap-5 md:grid-cols-2 md:grid-rows-2 lg:grid-rows-1 lg:grid-cols-3 w-full">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 w-full">
         <UpdateEmail />
 
         <UpdatePassword />
 
         <DeleteAccount />
+
+        <Billing />
       </div>
     </section>
   );

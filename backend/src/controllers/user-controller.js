@@ -2,7 +2,7 @@ import { CustomError } from "../middlewares/error-middleware.js"
 import { User } from "../models/user-model.js"
 import { profileCompletion } from "../utils/profileCompletion.js"
 import { profileUpdateValidator } from "../joi-validators/user-validators.js"
-import { imagekitInstance, uploadToImageKit } from "../utils/uploadImage.js"
+import { deleteFromImageKit, uploadToImageKit } from "../utils/uploadImage.js"
 
 
 
@@ -43,23 +43,24 @@ export const updateProfile = async (req, res) => {
 export const updateProfilePic = async (req, res) => {
   const { buffer, originalname } = req.file;
 
-  let user = await User.findById(req.user._id);
-  if (user.profilePic.fileId !== "none") {
-    await imagekitInstance.deleteFile(user.profilePic.fileId);
-  }
+  // upload first, so a failed upload leaves the current picture untouched
+  const { url, fileId } = await uploadToImageKit(buffer, originalname);
 
-  const { url, fileId } = await uploadToImageKit(
-    buffer,
-    originalname,
-    `devtinder/`
-  );
-
-  // then saves the url and fileId in db
-  user = await User.findByIdAndUpdate(
+  // swap in the new picture and get the old one back in the same query
+  const oldUser = await User.findByIdAndUpdate(
     req.user._id,
     { profilePic: { url, fileId } },
-    { runValidators: true, new: true }
+    { runValidators: true, new: false }
   );
+
+  // the new picture is already saved, so a failed cleanup only leaves an orphan file
+  try {
+    await deleteFromImageKit(oldUser.profilePic?.fileId);
+  } catch (error) {
+    console.error(`could not delete old profile pic ${oldUser.profilePic?.fileId}:`, error.message);
+  }
+
+  const user = await User.findById(req.user._id);
 
   const userData = user.toObject()
   const { profileCompletionCount } = profileCompletion(userData)

@@ -1,7 +1,9 @@
 class CustomError extends Error {
-  constructor(message, statusCode) {
+  // code is optional, a machine readable reason the frontend can switch on (e.g. PREMIUM_EXPIRED)
+  constructor(message, statusCode, code) {
     super(message);
     this.statusCode = statusCode;
+    this.code = code;
   }
 }
 
@@ -32,6 +34,7 @@ const errorMiddleware = (err, req, res, next) => {
   res.status(statusCode).json({
     success: false,
     message,
+    ...(err instanceof CustomError && err.code ? { code: err.code } : {}),
   });
 };
 

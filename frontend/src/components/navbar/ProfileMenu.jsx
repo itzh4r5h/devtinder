@@ -9,6 +9,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { NavLink } from "react-router";
 import { useSelector } from "react-redux";
+import { PremiumStatus } from "../PremiumStatus";
 
 export const ProfileMenu = ({ handleSignout }) => {
   const { user } = useSelector(state => state.user)
@@ -32,6 +33,8 @@ export const ProfileMenu = ({ handleSignout }) => {
         className="card border border-white/10 text-foreground py-4 px-3 w-fit flex flex-col gap-y-2"
         alignOffset={-6}
       >
+        <PremiumStatus className="mb-1" />
+
         <NavLink to='/profile'>
           {({ isActive }) => {
             return <DropdownMenuItem className={`${isActive && "active-bar"} text-md capitalize tracking-wide cursor-pointer dropdown-item px-3`}>

@@ -2,6 +2,7 @@ import { Server } from "socket.io";
 import { parseCookie } from "cookie";
 import { getUserFromToken } from "../middlewares/auth-middleware.js";
 import { CustomError } from "../middlewares/error-middleware.js";
+import { isPremium, premiumError } from "../middlewares/require-premium.js";
 import { assertConnected, clearChat, markRead, sendMessage } from "../services/chat-service.js";
 import { getConnectionIds, getLastSeen, setLastSeen } from "../services/presence-service.js";
 import { sendMessageValidator, userIdValidator } from "../joi-validators/chat-validators.js";
@@ -11,6 +12,8 @@ const SEND_LIMIT = 20;
 const SEND_WINDOW_MS = 10 * 1000;
 // typing events fire often, so remember a confirmed connection for a bit
 const TYPING_CACHE_MS = 60 * 1000;
+// setTimeout overflows above ~24.8 days
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
 let io = null;
 
@@ -45,18 +48,21 @@ const authenticateSocket = async (socket, next) => {
     const cookies = parseCookie(socket.handshake.headers.cookie ?? "");
     const { user, payload } = await getUserFromToken(cookies.token);
 
+    if (!isPremium(user)) {
+      throw premiumError(user);
+    }
     if (!user.isProfileCompleted) {
       throw new CustomError("please, complete your profile first", 403);
     }
 
     socket.data.userId = user._id.toString();
-    socket.data.tokenExp = payload.exp;
+    // the socket lives until the jwt or the premium plan runs out, whichever is first
+    socket.data.expiresAt = Math.min(payload.exp * 1000, user.premiumExpiresAt.getTime());
     next();
   } catch (error) {
-    const err = new Error(
-      error instanceof CustomError ? error.message : "invalid session, please signin!",
-    );
-    err.data = { statusCode: error.statusCode ?? 401 };
+    const isKnown = error instanceof CustomError;
+    const err = new Error(isKnown ? error.message : "invalid session, please signin!");
+    err.data = { statusCode: error.statusCode ?? 401, ...(isKnown && error.code ? { code: error.code } : {}) };
     next(err);
   }
 };
@@ -66,7 +72,7 @@ const handle = (socket, handler) => async (payload, ack) => {
   const reply = typeof ack === "function" ? ack : () => {};
 
   try {
-    if (socket.data.tokenExp && Date.now() >= socket.data.tokenExp * 1000) {
+    if (Date.now() >= socket.data.expiresAt) {
       socket.disconnect(true);
       return;
     }
@@ -81,16 +87,17 @@ const handle = (socket, handler) => async (payload, ack) => {
 
 // ==================================== CONNECTION ====================================
 const onConnection = (socket) => {
-  const { userId, tokenExp } = socket.data;
+  const { userId, expiresAt } = socket.data;
   socket.join(userRoom(userId));
 
   // first tab/device of this user - tell their connections
   if (io.sockets.adapter.rooms.get(userRoom(userId))?.size === 1) goOnline(userId);
 
-  // drop the socket when the jwt expires
-  const expiryTimer = tokenExp
-    ? setTimeout(() => socket.disconnect(true), Math.max(tokenExp * 1000 - Date.now(), 0))
-    : null;
+  // drop the socket when the jwt or the premium plan expires
+  const expiryTimer = setTimeout(
+    () => socket.disconnect(true),
+    Math.min(Math.max(expiresAt - Date.now(), 0), MAX_TIMEOUT_MS),
+  );
 
   const sendTimestamps = [];
   const typingAllowed = new Map();
@@ -185,7 +192,7 @@ const onConnection = (socket) => {
   );
 
   socket.on("disconnect", () => {
-    if (expiryTimer) clearTimeout(expiryTimer);
+    clearTimeout(expiryTimer);
     // the socket has already left its rooms here, so an empty room means the last one closed
     if (!isOnline(userId)) goOffline(userId);
   });

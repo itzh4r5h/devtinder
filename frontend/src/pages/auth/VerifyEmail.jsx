@@ -37,9 +37,9 @@ const Verifying = () => {
 const Verified = () => {
   const navigate = useNavigate();
 
-  // user is logged in now, move on to completing the profile
+  // user is logged in now, next step is buying a plan (then completing the profile)
   useEffect(() => {
-    const id = setTimeout(() => navigate("/profile", { replace: true }), REDIRECT_DELAY);
+    const id = setTimeout(() => navigate("/pricing", { replace: true }), REDIRECT_DELAY);
     return () => clearTimeout(id);
   }, [navigate]);
 
@@ -47,7 +47,7 @@ const Verified = () => {
     <AuthCardLayout
       Icon={MailCheck}
       title="Email verified 🎉"
-      description="You're all set! Taking you to your profile..."
+      description="You're all set! Taking you to the plans..."
     >
       <Link to="/profile" replace>
         <Button
