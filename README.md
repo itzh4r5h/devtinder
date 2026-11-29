@@ -244,6 +244,7 @@ The frontend needs **no `.env`**. On `localhost` it talks to `http://localhost:5
 ### 🤝 Connect
 - **Requests.** Received and sent tabs. Accept or reject from a swipeable card, and cancel requests you sent.
 - **Connections list.** Sorted by the latest message, with unread badges, typing indicators and online dots.
+- **Disconnect** after a confirmation. This deletes the chat for both people, updates both sides live, and lets you find each other in the feed again later.
 
 ### 💬 Real-time chat
 - **Instant messaging** over Socket.io with optimistic sending, a retry option on failed messages and infinite scroll for older history.
@@ -491,6 +492,7 @@ All routes are prefixed with **`/api/v1`**. Authentication uses the `token` cook
 | `POST` | `/review` | accept or reject a received request |
 | `GET` | `/review` | received requests |
 | `GET` | `/view` | your connections |
+| `DELETE` | `/:connection_id` | disconnect. Deletes the connection and the chat for both users |
 
 </details>
 
@@ -515,6 +517,7 @@ All routes are prefixed with **`/api/v1`**. Authentication uses the `token` cook
 | emit | `presence:list` | `{}` → `{ success, users: [{ userId, online, lastSeenAt }] }` |
 | listen | `chat:message` · `chat:typing` · `chat:read` · `chat:cleared` | new messages, typing, read receipts, clears from your other tabs |
 | listen | `presence:online` · `presence:offline` | `{ userId, lastSeenAt? }`, sent only to your connections |
+| listen | `connection:removed` | `{ connectionId, conversationId, userId }`, sent to both users when either one disconnects |
 
 </details>
 

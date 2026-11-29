@@ -20,6 +20,7 @@ import {
 } from "@/store/slices/chatSlice";
 import { getConversations, getMessages } from "@/store/thunks/chatThunk";
 import { TYPING_TIMEOUT_MS } from "@/lib/chat-utils";
+import { isDisconnectingHere, removeConnectionLocally } from "@/store/thunks/disconnectThunk";
 
 const ACK_TIMEOUT_MS = 10 * 1000
 
@@ -168,6 +169,16 @@ export const SocketProvider = ({ children }) => {
     // we cleared a chat in another tab
     socket.on("chat:cleared", ({ conversationId, clearedAt }) => {
       dispatch(chatCleared({ conversationId, clearedAt }))
+    })
+
+    // a connection was removed, by us (any tab) or by them: drop the card, the chat and presence.
+    // an open chat with them closes by itself (Connections finds no matching connection)
+    socket.on("connection:removed", (event) => {
+      clearTypingTimer(event.userId)
+      const removed = dispatch(removeConnectionLocally(event))
+      if (removed && !isDisconnectingHere(event.connectionId)) {
+        toast.info(`you are no longer connected with ${removed.user.name}`)
+      }
     })
 
     socket.on("presence:online", ({ userId }) => {

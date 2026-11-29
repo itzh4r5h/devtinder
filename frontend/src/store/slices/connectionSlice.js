@@ -8,6 +8,11 @@ const connectionSlice = createSlice({
     connectionsData: [],
     isConnectionsReceived: false
   },
+  reducers: {
+    connectionRemoved: (state, action) => {
+      state.connectionsData = state.connectionsData.filter((conn) => conn.connectionId !== action.payload)
+    },
+  },
   extraReducers: (builder) => {
     buildCases(builder, getConnections, {
       pending: (state) => {
@@ -17,7 +22,7 @@ const connectionSlice = createSlice({
         state.connectionsData = action.payload
         state.isConnectionsReceived = true
       },
-      reject: (state) => {
+      rejected: (state) => {
         state.connectionsData = []
         state.isConnectionsReceived = false
       }
@@ -26,4 +31,5 @@ const connectionSlice = createSlice({
   }
 })
 
+export const { connectionRemoved } = connectionSlice.actions
 export const connectionReducer = connectionSlice.reducer

@@ -16,6 +16,8 @@ import { Badge } from "@/components/ui/badge";
 import { formatListTime } from "@/lib/chat-utils";
 import { usePresence } from "@/hooks/usePresence";
 import { OnlineDot } from "./chat/OnlineDot";
+import { DisconnectDialog } from "./DisconnectDialog";
+import { useState } from "react";
 
 export const ConnecitonCard = ({ connection }) => {
   const { pathname } = useLocation();
@@ -27,6 +29,7 @@ export const ConnecitonCard = ({ connection }) => {
   const lastMessage = conversation?.lastMessage;
   const unread = conversation?.unread ?? 0;
   const { online } = usePresence(connection.user._id);
+  const [disconnectOpen, setDisconnectOpen] = useState(false);
 
   return (
     <motion.div
@@ -112,12 +115,16 @@ export const ConnecitonCard = ({ connection }) => {
             side="left"
           >
             {/* view profile and clear chat live in the chat header menu */}
-            <DropdownMenuItem className="text-md capitalize tracking-wide cursor-pointer px-3 data-highlighted:bg-red-600 focus:bg-red-600  text-red-600 font-bold">
+            <DropdownMenuItem
+              onClick={() => setDisconnectOpen(true)}
+              className="text-md capitalize tracking-wide cursor-pointer px-3 data-highlighted:bg-red-600 focus:bg-red-600 text-red-600 data-highlighted:text-foreground font-bold">
               <Unplug className="size-5" />
               disconnect
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+
+        <DisconnectDialog connection={connection} open={disconnectOpen} onOpenChange={setDisconnectOpen} />
       </CardContent>
     </motion.div>
   );

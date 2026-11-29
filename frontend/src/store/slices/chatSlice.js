@@ -227,6 +227,17 @@ const chatSlice = createSlice({
       }
     },
 
+    // disconnected (by us or by them): the server deleted the conversation and its messages
+    conversationRemoved: (state, action) => {
+      const { userId } = action.payload
+      const conversationId = action.payload.conversationId ?? state.conversations[userId]?.conversationId
+      if (conversationId) delete state.conversationUsers[conversationId]
+      delete state.conversations[userId]
+      delete state.threads[userId]
+      delete state.typing[userId]
+      delete state.presence[userId]
+    },
+
     resetChat: () => initialState,
   },
   extraReducers: (builder) => {
@@ -310,6 +321,7 @@ export const {
   chatCleared,
   setPresenceList,
   presenceChanged,
+  conversationRemoved,
   resetChat,
 } = chatSlice.actions
 export const chatReducer = chatSlice.reducer

@@ -1,7 +1,7 @@
 import { useSelector } from "react-redux";
 import { ConnecitonCard } from "./ConnectionCard";
-import { Await, useLoaderData, useParams } from "react-router";
-import { Suspense, useMemo } from "react";
+import { Await, useLoaderData, useNavigate, useParams } from "react-router";
+import { Suspense, useEffect, useMemo } from "react";
 import { ConnectionsSkeleton } from "@/skeletons/ConnectionsSkeleton";
 import { Chat } from "./chat/Chat";
 import { ChatPlaceholder } from "./chat/ChatPlaceholder";
@@ -11,12 +11,19 @@ const lastMessageTime = (conversation) =>
   conversation?.lastMessage ? new Date(conversation.lastMessage.createdAt).getTime() : 0
 
 export const Connections = () => {
-  const { connectionsData } = useSelector(state => state.connections)
+  const { connectionsData, isConnectionsReceived } = useSelector(state => state.connections)
   const { conversations } = useSelector(state => state.chat)
   const { connectionPromise } = useLoaderData() || {}
   const { connectionId } = useParams()
 
   const activeConnection = connectionsData.find((conn) => conn.connectionId === connectionId)
+  const navigate = useNavigate()
+
+  // the open chat's connection is gone (disconnected by either side): back to the list
+  const isStaleChat = Boolean(connectionId && isConnectionsReceived && !activeConnection)
+  useEffect(() => {
+    if (isStaleChat) navigate("/connections", { replace: true })
+  }, [isStaleChat, navigate])
 
   // latest conversation first, connections without messages keep their order at the bottom
   const sortedConnections = useMemo(
