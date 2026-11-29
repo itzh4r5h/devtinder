@@ -47,6 +47,10 @@ export const updateProfile = async (req, res) => {
 }
 
 export const updateProfilePic = async (req, res) => {
+  if (!req.file) {
+    throw new CustomError("please select an image to upload", 400);
+  }
+
   const { buffer, originalname } = req.file;
 
   // upload first, so a failed upload leaves the current picture untouched
