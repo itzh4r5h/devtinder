@@ -221,6 +221,7 @@ export const signup = async (req, res) => {
     verificationTokenHash: tokenHash,
     tokenExpiration: new Date(now + FIFTEEN_MINS),
     lastVerificationSent: new Date(now),
+    unverifiedExpiresAt: new Date(now + SEVEN_DAYS),
   };
 
   if (user) {
@@ -246,7 +247,6 @@ export const signup = async (req, res) => {
       name,
       password, // re-hashed by the pre save hook
       ...verificationFields,
-      unverifiedExpiresAt: new Date(now + SEVEN_DAYS),
     });
     await user.save();
   } else {

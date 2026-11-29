@@ -5,8 +5,6 @@ import jwt from "jsonwebtoken";
 
 const { Schema } = mongoose;
 
-const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
-
 // otp and session fields that must never reach a response, even if they were selected
 const SENSITIVE_FIELDS = [
   "resetPasswordOtpHash",
@@ -210,10 +208,11 @@ const userSchema = new Schema(
       type: Date,
     },
     // deadline to verify the account; the TTL index below deletes the user
-    // once this date passes, but only while isVerified is false
+    // once this date passes, but only while isVerified is false.
+    // set explicitly at signup, NOT as a schema default: mongoose fills defaults into
+    // documents loaded without the field, so any later .save() of a verified user wrote it back
     unverifiedExpiresAt: {
       type: Date,
-      default: () => new Date(Date.now() + SEVEN_DAYS),
     },
 
     // ---------- forgot password ----------
