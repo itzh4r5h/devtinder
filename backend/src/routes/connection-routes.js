@@ -1,7 +1,7 @@
 import express from 'express'
 import { isAuthorized, isValidData } from '../middlewares/auth-middleware.js'
 import { asyncHandler } from "../middlewares/async-handler.js"
-import { cancelSentRequest, connectionFeed, reviewRequest, sendRequest, viewConnections, viewPendingReviewRequests, viewSentRequests } from '../controllers/connection-controller.js'
+import { cancelSentRequest, connectionFeed, disconnect, reviewRequest, sendRequest, viewConnections, viewPendingReviewRequests, viewSentRequests } from '../controllers/connection-controller.js'
 import { checkProfileCompletion } from '../middlewares/check-profile-completion.js'
 import { requirePremium } from '../middlewares/require-premium.js'
 
@@ -22,6 +22,9 @@ connectionRouter.get("/review", isAuthorized, requirePremium, checkProfileComple
 
 // for viewing connections
 connectionRouter.get("/view", isAuthorized, requirePremium, checkProfileCompletion, asyncHandler(viewConnections))
+
+// for disconnecting from a connection, also deletes the chat between them
+connectionRouter.delete("/:connection_id", isAuthorized, requirePremium, checkProfileCompletion, asyncHandler(disconnect))
 
 // for getting all users who are not connected
 connectionRouter.get('/feed', isAuthorized, requirePremium, checkProfileCompletion, asyncHandler(connectionFeed))

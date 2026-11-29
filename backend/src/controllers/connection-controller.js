@@ -2,6 +2,8 @@ import { CustomError } from "../middlewares/error-middleware.js";
 import { Connection } from "../models/connection-model.js";
 import { User } from "../models/user-model.js";
 import { connectionReqValidator } from "../joi-validators/connnection-validators.js";
+import { deleteConversation } from "../services/chat-service.js";
+import { emitToUser } from "../socket/index.js";
 
 // ==================================== SEND REQUEST ====================================
 export const sendRequest = async (req, res) => {
@@ -129,6 +131,45 @@ export const reviewRequest = async (req, res) => {
   res.status(200).json({
     success: true,
     message: `connection ${status} successfully`,
+  });
+};
+
+// ==================================== DISCONNECT ====================================
+// removes an accepted connection, permanently deletes the pair's chat and lowers both counts.
+// either side can disconnect; afterwards they can find each other in the feed again
+export const disconnect = async (req, res) => {
+  const loggedInUserId = req.user._id;
+
+  // one atomic delete, so a double click can't lower the counts twice
+  const connection = await Connection.findOneAndDelete({
+    _id: req.params.connection_id,
+    status: "accepted",
+    $or: [{ fromUser: loggedInUserId }, { toUser: loggedInUserId }],
+  });
+
+  if (!connection) {
+    throw new CustomError("connection not found", 404);
+  }
+
+  const otherUserId = connection.fromUser.equals(loggedInUserId) ? connection.toUser : connection.fromUser;
+
+  // never below 0, same guard as the account deletion cascade
+  await User.updateMany(
+    { _id: { $in: [loggedInUserId, otherUserId] }, connections: { $gt: 0 } },
+    { $inc: { connections: -1 } },
+  );
+
+  const conversationId = await deleteConversation(loggedInUserId, otherUserId);
+
+  // lets an open chat or connections list on either side update right away
+  const event = { connectionId: connection._id, conversationId };
+  emitToUser(loggedInUserId, "connection:removed", { ...event, userId: otherUserId });
+  emitToUser(otherUserId, "connection:removed", { ...event, userId: loggedInUserId });
+
+  res.status(200).json({
+    success: true,
+    message: "disconnected successfully",
+    connectionId: connection._id,
   });
 };
 

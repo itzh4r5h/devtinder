@@ -198,6 +198,11 @@ const onConnection = (socket) => {
   });
 };
 
+// pushes an event to every open tab of a user, e.g. when a connection is removed over http
+export const emitToUser = (userId, event, data) => {
+  io?.to(userRoom(userId.toString())).emit(event, data);
+};
+
 // drops every live socket of a user, e.g. after a password change or account deletion
 // (the handshake re-checks the token, so a logged out client can't connect again)
 export const disconnectUser = (userId) => {

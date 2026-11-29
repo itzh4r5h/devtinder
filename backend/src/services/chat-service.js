@@ -213,3 +213,21 @@ export const clearChat = async (userId, otherUserId) => {
 
   return { conversationId: conversation._id, clearedAt };
 };
+
+// ==================================== DELETE CONVERSATION ====================================
+// permanently removes the pair's conversation and every message in it (used when they disconnect)
+// messages go first, so a failure halfway never leaves messages without a conversation
+export const deleteConversation = async (userId, otherUserId) => {
+  const conversation = await Conversation.findOne({
+    participantsKey: getParticipantsKey(userId, otherUserId),
+  })
+    .select("_id")
+    .lean();
+
+  if (!conversation) return null;
+
+  await Message.deleteMany({ conversation: conversation._id });
+  await Conversation.deleteOne({ _id: conversation._id });
+
+  return conversation._id;
+};
