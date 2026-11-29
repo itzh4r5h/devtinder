@@ -1,19 +1,8 @@
 import { httpReq } from "@/api/httpReq";
 import { asyncThunkHandler } from "../handlers";
 import { setUser } from "../slices/userSlice";
-import { setResendAvailableAt, setResetOtpAvailableAt } from "../slices/authSlice";
-
-// converts the backend's retryAfter (seconds) into a timestamp the countdown can use
-const toAvailableAt = (retryAfterSecs) => Date.now() + Number(retryAfterSecs) * 1000
-
-// on a 429 the backend sends a Retry-After header, store it so the countdown is right.
-// setAction is the slice action that stores that cooldown
-const rememberCooldown = (error, dispatch, setAction = setResendAvailableAt) => {
-  const retryAfter = error.response?.headers?.["retry-after"]
-  if (error.response?.status === 429 && retryAfter) {
-    dispatch(setAction(toAvailableAt(retryAfter)))
-  }
-}
+import { setResendAvailableAt, setResetOtpAvailableAt, setSigninLockedUntil } from "../slices/authSlice";
+import { rememberCooldown, rememberLock, toAvailableAt } from "../cooldown";
 
 // signup only sends the verification email, the user is logged in after verifying
 export const signup = asyncThunkHandler('auth/signup', async (userInfo, dispatch) => {
@@ -22,7 +11,7 @@ export const signup = asyncThunkHandler('auth/signup', async (userInfo, dispatch
     const data = res.data
     return { message: data.message, data: { resendAvailableAt: toAvailableAt(data.retryAfter) } }
   } catch (error) {
-    rememberCooldown(error, dispatch)
+    rememberCooldown(error, dispatch, setResendAvailableAt)
     throw error
   }
 })
@@ -40,7 +29,7 @@ export const resendVerification = asyncThunkHandler('auth/resend_verification', 
     const data = res.data
     return { message: data.message, data: { resendAvailableAt: toAvailableAt(data.retryAfter) } }
   } catch (error) {
-    rememberCooldown(error, dispatch)
+    rememberCooldown(error, dispatch, setResendAvailableAt)
     throw error
   }
 })
@@ -52,10 +41,16 @@ export const checkIsUserLoggedIn = asyncThunkHandler('auth/auth_check', async (_
 })
 
 export const signin = asyncThunkHandler('auth/signin', async (userInfo, dispatch) => {
-  const res = await httpReq.post('/auth/signin', userInfo)
-  const data = res.data
-  dispatch(setUser(data.user))
-  return { message: data.message }
+  try {
+    const res = await httpReq.post('/auth/signin', userInfo)
+    const data = res.data
+    dispatch(setUser(data.user))
+    return { message: data.message }
+  } catch (error) {
+    // 5 wrong passwords lock signin for 24h, the form shows a reset password hint
+    rememberLock(error, dispatch, setSigninLockedUntil)
+    throw error
+  }
 })
 
 export const signout = asyncThunkHandler('auth/signout', async () => {

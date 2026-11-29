@@ -8,3 +8,15 @@ export const createSocket = () =>
     withCredentials: true,
     autoConnect: false,
   })
+
+// a password change gets a new cookie in its response, but the server drops this tab's socket
+// right away. the reconnect check (GET /users/me) has to wait for that response, otherwise it
+// runs with the old, now invalid cookie and logs the user out
+let reconnectHold = Promise.resolve()
+
+export const holdSocketReconnect = (promise) => {
+  reconnectHold = promise.catch(() => {})
+  return promise
+}
+
+export const waitForSocketHold = () => reconnectHold

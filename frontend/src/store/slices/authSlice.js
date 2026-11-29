@@ -13,6 +13,11 @@ const authSlice = createSlice({
     resetOtpAvailableAt: 0,
     // email the reset otp was sent to, used by the "enter otp" step
     resetEmail: "",
+    // timestamp (ms) after which another change email otp can be requested
+    emailOtpAvailableAt: 0,
+    // timestamps (ms) until signin / the password protected settings are locked
+    signinLockedUntil: 0,
+    settingsLockedUntil: 0,
   },
   reducers: {
     setIsLoggedIn: (state, action) => {
@@ -23,6 +28,15 @@ const authSlice = createSlice({
     },
     setResetOtpAvailableAt: (state, action) => {
       state.resetOtpAvailableAt = action.payload
+    },
+    setEmailOtpAvailableAt: (state, action) => {
+      state.emailOtpAvailableAt = action.payload
+    },
+    setSigninLockedUntil: (state, action) => {
+      state.signinLockedUntil = action.payload
+    },
+    setSettingsLockedUntil: (state, action) => {
+      state.settingsLockedUntil = action.payload
     },
     // goes back to the "enter email" step of forgot password
     clearResetEmail: (state) => {
@@ -43,7 +57,10 @@ const authSlice = createSlice({
     builder.addCase(resetPassword.fulfilled, (state) => {
       state.resetEmail = ""
       state.resetOtpAvailableAt = 0
+      // a reset by otp also clears the signin lock
+      state.signinLockedUntil = 0
     })
+
     // verifying the email logs the user in (backend sets the cookie)
     builder.addCase(verifyEmail.fulfilled, (state) => {
       state.isLoggedIn = true
@@ -66,6 +83,7 @@ const authSlice = createSlice({
       },
       fulfilled: (state) => {
         state.isLoggedIn = true
+        state.signinLockedUntil = 0
       },
       rejected: (state) => {
         state.isLoggedIn = false
@@ -85,5 +103,13 @@ const authSlice = createSlice({
   }
 })
 
-export const { setIsLoggedIn, setResendAvailableAt, setResetOtpAvailableAt, clearResetEmail } = authSlice.actions
+export const {
+  setIsLoggedIn,
+  setResendAvailableAt,
+  setResetOtpAvailableAt,
+  setEmailOtpAvailableAt,
+  setSigninLockedUntil,
+  setSettingsLockedUntil,
+  clearResetEmail,
+} = authSlice.actions
 export const authReducer = authSlice.reducer

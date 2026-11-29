@@ -37,17 +37,20 @@ const passwordSchema = Joi.string()
     "string.pattern.base": "password must have uppercase and lowercase letters, numbers and sepcial characters",
   });
 
+// 6 letters / digits, case insensitive
+const otpSchema = Joi.string().trim().alphanum().length(6).required().messages({
+  "string.empty": "Code is required",
+  "string.alphanum": "Invalid code",
+  "string.length": "Code must be 6 characters",
+});
+
 // for the resend verification and forgot password forms, only needs the email
 export const emailFormValidator = () => Joi.object({ email: emailSchema });
 
 // for the "enter otp + new password" step of forgot password
 export const resetPasswordFormValidator = () =>
   Joi.object({
-    otp: Joi.string().trim().alphanum().length(6).required().messages({
-      "string.empty": "Code is required",
-      "string.alphanum": "Invalid code",
-      "string.length": "Code must be 6 characters",
-    }),
+    otp: otpSchema,
     password: passwordSchema,
     confirmPassword: Joi.string().valid(Joi.ref("password")).required().messages({
       "string.empty": "Please confirm your password",
@@ -71,3 +74,33 @@ export const authFormValidator = (route) => {
 
   return Joi.object(baseSchema);
 };
+
+// account settings: change password
+export const changePasswordFormValidator = () =>
+  Joi.object({
+    // only checks it was typed, like signin (older passwords may not match today's rules)
+    currentPassword: Joi.string().required().messages({ "string.empty": "Current password is required" }),
+    newPassword: passwordSchema.invalid(Joi.ref("currentPassword")).messages({
+      "any.invalid": "New password must be different from the current one",
+    }),
+    confirmPassword: Joi.string().valid(Joi.ref("newPassword")).required().messages({
+      "string.empty": "Please confirm your new password",
+      "any.only": "Passwords don't match",
+    }),
+  });
+
+// account settings: change email, step 1
+export const changeEmailFormValidator = () =>
+  Joi.object({
+    newEmail: emailSchema,
+    password: Joi.string().required().messages({ "string.empty": "Password is required" }),
+  });
+
+// account settings: change email, step 2
+export const otpFormValidator = () => Joi.object({ otp: otpSchema });
+
+// account settings: delete account
+export const deleteAccountFormValidator = () =>
+  Joi.object({
+    password: Joi.string().required().messages({ "string.empty": "Password is required" }),
+  });
